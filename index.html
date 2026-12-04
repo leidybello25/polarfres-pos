@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polarfres POS & Inventario</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0033A0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            royal: '#0033A0',
+            royalDark: '#00226B',
+            brandOrange: '#FF6600',
+            brandOrangeHover: '#E05A00'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background-color: #F4F6FA; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 select-none">
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbz1u4fCCZtAepkACELKOgjn6UBlz_jP5Ibbn5kuSHSTosABNNIaXf3S3F-cYq5_7y5w/exec";
+</script>
+
+<!-- PANTALLA LOGIN -->
+<div id="loginScreen" class="fixed inset-0 bg-royal flex items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+    <div class="w-16 h-16 bg-brandOrange text-white rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl font-black shadow">P</div>
+    <h1 class="text-2xl font-black text-royal tracking-tight">POLARFRES</h1>
+    <p class="text-xs text-slate-500 mb-5">Sistema de Ventas & Inventario</p>
+
+    <input id="loginUser" type="text" placeholder="Usuario (ej: admin)" class="w-full border border-slate-300 rounded-xl px-4 py-3 mb-3 text-sm focus:outline-none focus:border-royal" />
+    <input id="loginPin" type="password" inputmode="numeric" placeholder="PIN de acceso" class="w-full border border-slate-300 rounded-xl px-4 py-3 mb-4 text-sm focus:outline-none focus:border-royal" />
+
+    <button onclick="iniciarSesion()" class="w-full bg-brandOrange hover:bg-brandOrangeHover text-white font-bold py-3 rounded-xl shadow transition">Entrar al Sistema</button>
+    <p id="loginError" class="text-red-600 text-xs mt-3 hidden">Usuario o PIN incorrecto</p>
+    <p id="loginSyncStatus" class="text-[11px] text-slate-400 mt-4">Cargando datos...</p>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="appContainer" class="hidden min-h-screen flex flex-col">
+  <!-- HEADER -->
+  <header class="bg-royal text-white px-4 py-3 shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="bg-brandOrange text-white font-black px-2.5 py-1 rounded-lg text-sm">P</span>
+        <div>
+          <h1 class="font-black text-base leading-none">POLARFRES</h1>
+          <span id="userBadge" class="text-[11px] text-blue-200">Usuario</span>
+        </div>
+      </div>
+
+      <!-- INDICADOR ONLINE / OFFLINE Y COLA -->
+      <div class="flex items-center gap-2">
+        <button id="syncBtn" onclick="sincronizarTodo()" class="flex items-center gap-1.5 bg-royalDark px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-700">
+          <span id="netDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span id="netText">Online</span>
+          <span id="queueBadge" class="hidden bg-brandOrange text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+        </button>
+        <button onclick="cerrarSesion()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">Salir</button>
+      </div>
+    </div>
+
+    <!-- BARRA TASAS MULTIMONEDA -->
+    <div class="max-w-7xl mx-auto mt-2 pt-2 border-t border-blue-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-3">
+        <span>1 USD = <strong id="lblTasaUSD">4,000</strong> COP</span>
+        <span>1 VES = <strong id="lblTasaVES">80</strong> COP</span>
+      </div>
+      <button id="btnEditarTasas" onclick="abrirModalTasas()" class="text-brandOrange font-bold underline">Cambiar Tasas</button>
+    </div>
+  </header>
+
+  <!-- NAVEGACIÓN -->
+  <nav class="bg-white border-b border-slate-200 px-2 py-2 sticky top-[88px] z-20 overflow-x-auto no-scrollbar">
+    <div class="max-w-7xl mx-auto flex gap-1.5 min-w-max">
+      <button onclick="cambiarTab('pos')" id="tab-pos" class="nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold">🛒 Facturar (POS)</button>
+      <button onclick="cambiarTab('inventario')" id="tab-inventario" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">📦 Inventario</button>
+      <button onclick="cambiarTab('gastos')" id="tab-gastos" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">💸 Gastos & Dev.</button>
+      <button onclick="cambiarTab('cierre')" id="tab-cierre" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">🧾 Cierre de Caja</button>
+      <button onclick="cambiarTab('usuarios')" id="tab-usuarios" class="nav-btn admin-only bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">👥 Usuarios</button>
+    </div>
+  </nav>
+
+  <!-- CONTENIDO -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5">
+
+    <!-- 1. MÓDULO POS -->
+    <section id="sec-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 space-y-3">
+        <input id="buscarProd" oninput="renderProductosPOS()" type="text" placeholder="🔍 Buscar producto o código..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-royal" />
+
+        <!-- CATEGORÍAS -->
+        <div id="catBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- GRID PRODUCTOS -->
+        <div id="gridProductos" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- CARRITO / CUENTA ACTUAL -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col h-fit sticky top-36">
+        <div class="flex justify-between items-center border-b pb-2 mb-3">
+          <h2 class="font-black text-royal text-base">Cuenta Actual</h2>
+          <button onclick="vaciarCarrito()" class="text-xs text-red-500 font-semibold">Limpiar</button>
+        </div>
+
+        <div id="listaCarrito" class="space-y-2 max-h-64 overflow-y-auto mb-3 text-sm">
+          <p class="text-slate-400 text-center py-6 text-xs">Agrega productos para facturar</p>
+        </div>
+
+        <div class="bg-blue-50 rounded-xl p-3 space-y-1 border border-blue-100 mb-3">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-royal">TOTAL PESOS (COP):</span>
+            <span id="totalCOP" class="text-lg font-black text-royal">$0</span>
+          </div>
+          <div class="flex justify-between text-xs text-slate-600">
+            <span>Equivalente Dólares:</span>
+            <span id="totalUSD" class="font-bold">$0.00 USD</span>
+          </div>
+          <div class="flex justify-between text-xs text-slate-600">
+            <span>Equivalente Bolívares:</span>
+            <span id="totalVES" class="font-bold">0.00 VES</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="cobrarRapido('Efectivo COP')" class="bg-royal hover:bg-royalDark text-white font-bold py-2.5 rounded-xl text-xs">💵 Efectivo COP</button>
+          <button onclick="cobrarRapido('Nequi')" class="bg-[#200020] hover:opacity-90 text-white font-bold py-2.5 rounded-xl text-xs">📱 Nequi</button>
+          <button onclick="abrirModalPagoDividido()" class="col-span-2 bg-brandOrange hover:bg-brandOrangeHover text-white font-black py-3 rounded-xl text-sm shadow">➗ Cuenta Dividida / Multimoneda</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MÓDULO INVENTARIO -->
+    <section id="sec-inventario" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-black text-royal text-lg">Inventario Polarfres</h2>
+          <p class="text-xs text-slate-500">Gestiona precios, nombres, fotos o carga masiva CSV</p>
+        </div>
+        <div class="flex flex-wrap gap-2 admin-only">
+          <label class="bg-royal text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer hover:bg-royalDark">
+            📥 Carga Masiva CSV
+            <input type="file" accept=".csv" onchange="importarCSV(event)" class="hidden" />
+          </label>
+          <button onclick="abrirModalProducto()" class="bg-brandOrange text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-brandOrangeHover">+ Nuevo Producto</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-royal text-white">
+            <tr>
+              <th class="p-3">Foto</th>
+              <th class="p-3">Código</th>
+              <th class="p-3">Producto</th>
+              <th class="p-3">Categoría</th>
+              <th class="p-3">Precio COP</th>
+              <th class="p-3">Stock</th>
+              <th class="p-3 admin-only">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tablaInventario" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. MÓDULO GASTOS Y DEVOLUCIONES -->
+    <section id="sec-gastos" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- GASTOS -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="font-black text-royal text-base">Registrar Gasto de Caja</h2>
+        <input id="gastoConcepto" type="text" placeholder="Concepto (ej: Hielo, bolsas, pago proveedor)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="gastoMoneda" class="border rounded-xl px-3 py-2 text-sm">
+            <option value="COP">Pesos (COP)</option>
+            <option value="USD">Dólares (USD)</option>
+            <option value="VES">Bolívares (VES)</option>
+          </select>
+          <input id="gastoMonto" type="number" placeholder="Monto" class="border rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <button onclick="registrarGasto()" class="w-full bg-royal text-white font-bold py-2.5 rounded-xl text-sm">Guardar Gasto</button>
+        <div id="listaGastosHoy" class="pt-2 border-t text-xs space-y-1"></div>
+      </div>
+
+      <!-- DEVOLUCIONES -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="font-black text-brandOrange text-base">Registrar Devolución</h2>
+        <select id="devProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="devCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
+          <input id="devMotivo" type="text" placeholder="Motivo" class="border rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <button onclick="registrarDevolucion()" class="w-full bg-brandOrange text-white font-bold py-2.5 rounded-xl text-sm">Procesar Devolución</button>
+      </div>
+    </section>
+
+    <!-- 4. MÓDULO CIERRE DE CAJA -->
+    <section id="sec-cierre" class="hidden max-w-xl mx-auto bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="font-black text-royal text-lg">Cierre de Caja Diario</h2>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="bg-blue-50 p-3 rounded-xl">
+          <span class="text-slate-500">Ventas Hoy (COP)</span>
+          <p id="cierreVentas" class="text-base font-black text-royal">$0</p>
+        </div>
+        <div class="bg-orange-50 p-3 rounded-xl">
+          <span class="text-slate-500">Gastos Hoy (COP)</span>
+          <p id="cierreGastos" class="text-base font-black text-brandOrange">$0</p>
+        </div>
+      </div>
+      <div class="space-y-2 text-sm">
+        <label class="block text-xs font-bold">Total Nequi Recibido (COP)</label>
+        <input id="inpCierreNequi" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+        <label class="block text-xs font-bold">Efectivo en Caja (COP)</label>
+        <input id="inpCierreCOP" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold">Efectivo USD</label>
+            <input id="inpCierreUSD" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold">Efectivo VES</label>
+            <input id="inpCierreVES" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+          </div>
+        </div>
+      </div>
+      <button onclick="guardarCierreCaja()" class="w-full bg-royal text-white font-black py-3 rounded-xl">Cerrar Caja y Guardar (Funciona Offline)</button>
+    </section>
+
+    <!-- 5. MÓDULO USUARIOS (SOLO ADMIN) -->
+    <section id="sec-usuarios" class="hidden max-w-xl mx-auto bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="font-black text-royal text-lg">Usuarios y Permisos</h2>
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <input id="newUser" type="text" placeholder="Usuario" class="border rounded-xl px-3 py-2" />
+        <input id="newPin" type="text" placeholder="PIN (4 dígitos)" class="border rounded-xl px-3 py-2" />
+        <input id="newNombre" type="text" placeholder="Nombre completo" class="border rounded-xl px-3 py-2" />
+        <select id="newRol" class="border rounded-xl px-3 py-2">
+          <option value="cajero">Cajero (Limitado)</option>
+          <option value="admin">Administrador (Total)</option>
+        </select>
+      </div>
+      <button onclick="guardarUsuario()" class="w-full bg-brandOrange text-white font-bold py-2.5 rounded-xl text-sm">Crear / Actualizar Usuario</button>
+      <div id="listaUsuarios" class="divide-y text-xs"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL PRODUCTO (CREAR / EDITAR) -->
+<div id="modalProducto" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+    <h3 id="modalProdTitle" class="font-black text-royal text-lg">Producto</h3>
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <input id="pCodigo" type="text" placeholder="Código" class="border rounded-xl px-3 py-2" />
+      <select id="pCategoria" class="border rounded-xl px-3 py-2">
+        <option>Solera</option><option>Light</option><option>Caroreña</option>
+        <option>Pepsi</option><option>Golden</option><option>Maltín Polar</option>
+        <option>Vino</option><option>Ron</option><option>Whisky</option><option>Otros</option>
+      </select>
+    </div>
+    <input id="pNombre" type="text" placeholder="Nombre del producto" class="w-full border rounded-xl px-3 py-2 text-sm" />
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <input id="pCosto" type="number" placeholder="Costo COP" class="border rounded-xl px-3 py-2" />
+      <input id="pPrecio" type="number" placeholder="Precio Venta COP" class="border rounded-xl px-3 py-2" />
+      <input id="pStock" type="number" placeholder="Stock actual" class="border rounded-xl px-3 py-2" />
+      <input id="pMinimo" type="number" placeholder="Stock mínimo" value="5" class="border rounded-xl px-3 py-2" />
+    </div>
+    <div class="space-y-1">
+      <label class="text-xs font-bold text-slate-600">Imagen (URL o subir foto):</label>
+      <input id="pImgUrl" type="text" placeholder="https://..." class="w-full border rounded-xl px-3 py-2 text-xs" />
+      <input type="file" accept="image/*" onchange="subirFotoProducto(event)" class="text-xs" />
+      <p id="uploadMsg" class="text-[11px] text-brandOrange hidden">Subiendo imagen...</p>
+    </div>
+    <div class="flex gap-2 pt-2">
+      <button onclick="cerrarModal('modalProducto')" class="flex-1 bg-slate-200 py-2.5 rounded-xl text-xs font-bold">Cancelar</button>
+      <button onclick="guardarProducto()" class="flex-1 bg-royal text-white py-2.5 rounded-xl text-xs font-bold">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CUENTA DIVIDIDA / MULTIMONEDA -->
+<div id="modalPagoDiv" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+    <h3 class="font-black text-royal text-lg">Cuenta Dividida / Pago Mixto</h3>
+    <p class="text-xs text-slate-500">Total a cubrir: <strong id="divTotalCOP" class="text-royal">$0 COP</strong></p>
+    <div class="space-y-2 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold w-28">Nequi (COP):</span>
+        <input id="payNequi" oninput="recalcularDividido()" type="number" value="0" class="flex-1 border rounded-xl px-3 py-2" />
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold w-28">Efectivo COP:</span>
+        <input id="payCOP" oninput="recalcularDividido()" type="number" value="0" class="flex-1 border rounded-xl px-3 py-2" />
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold w-28">Dólares (USD):</span>
+        <input id="payUSD" oninput="recalcularDividido()" type="number" value="0" class="flex-1 border rounded-xl px-3 py-2" />
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold w-28">Bolívares (VES):</span>
+        <input id="payVES" oninput="recalcularDividido()" type="number" value="0" class="flex-1 border rounded-xl px-3 py-2" />
+      </div>
+    </div>
+    <div class="bg-slate-100 p-3 rounded-xl text-xs flex justify-between">
+      <span>Restante / Vuelto (COP):</span>
+      <strong id="divRestante" class="text-brandOrange">$0</strong>
+    </div>
+    <div class="flex gap-2 pt-2">
+      <button onclick="cerrarModal('modalPagoDiv')" class="flex-1 bg-slate-200 py-2.5 rounded-xl text-xs font-bold">Cancelar</button>
+      <button onclick="confirmarPagoDividido()" class="flex-1 bg-brandOrange text-white py-2.5 rounded-xl text-xs font-bold">Confirmar Cobro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TASAS -->
+<div id="modalTasas" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-3">
+    <h3 class="font-black text-royal text-base">Tasas de Cambio</h3>
+    <div>
+      <label class="text-xs font-bold">1 Dólar (USD) en Pesos (COP)</label>
+      <input id="inpTasaUSD" type="number" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
+    </div>
+    <div>
+      <label class="text-xs font-bold">1 Bolívar (VES) en Pesos (COP)</label>
+      <input id="inpTasaVES" type="number" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
+    </div>
+    <div class="flex gap-2">
+      <button onclick="cerrarModal('modalTasas')" class="flex-1 bg-slate-200 py-2 rounded-xl text-xs font-bold">Cancelar</button>
+      <button onclick="guardarTasas()" class="flex-1 bg-royal text-white py-2 rounded-xl text-xs font-bold">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ESTADO GLOBAL + LOCALSTORAGE OFFLINE
+  let state = {
+    inventario: JSON.parse(localStorage.getItem('pf_inv') || '[]'),
+    ventas: JSON.parse(localStorage.getItem('pf_ven') || '[]'),
+    gastos: JSON.parse(localStorage.getItem('pf_gas') || '[]'),
+    usuarios: JSON.parse(localStorage.getItem('pf_usu') || '[{"Usuario":"admin","PIN":"1234","Rol":"admin","Nombre":"Dueña Polarfres"}]'),
+    offlineQueue: JSON.parse(localStorage.getItem('pf_queue') || '[]'),
+    tasas: JSON.parse(localStorage.getItem('pf_tasas') || '{"USD":4000,"VES":80}'),
+    user: null,
+    carrito: [],
+    catActiva: 'Todas'
+  };
+
+  const CATEGORIAS = ['Todas','Solera','Light','Caroreña','Pepsi','Golden','Maltín Polar','Vino','Ron','Whisky','Otros'];
+
+  function saveLocal() {
+    localStorage.setItem('pf_inv', JSON.stringify(state.inventario));
+    localStorage.setItem('pf_ven', JSON.stringify(state.ventas));
+    localStorage.setItem('pf_gas', JSON.stringify(state.gastos));
+    localStorage.setItem('pf_usu', JSON.stringify(state.usuarios));
+    localStorage.setItem('pf_queue', JSON.stringify(state.offlineQueue));
+    localStorage.setItem('pf_tasas', JSON.stringify(state.tasas));
+    actualizarBadgeOffline();
+  }
+
+  // INICIALIZACIÓN Y SINCRONIZACIÓN
+  window.addEventListener('load', () => {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    actualizarEstadoRed();
+    sincronizarTodo();
+  });
+
+  window.addEventListener('online', () => { actualizarEstadoRed(); sincronizarTodo(); });
+  window.addEventListener('offline', actualizarEstadoRed);
+
+  function actualizarEstadoRed() {
+    const online = navigator.onLine;
+    document.getElementById('netDot').className = `w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-400' : 'bg-brandOrange animate-pulse'}`;
+    document.getElementById('netText').textContent = online ? 'Online' : 'Sin Internet (Offline)';
+    actualizarBadgeOffline();
+  }
+
+  function actualizarBadgeOffline() {
+    const b = document.getElementById('queueBadge');
+    if (state.offlineQueue.length > 0) {
+      b.textContent = state.offlineQueue.length;
+      b.classList.remove('hidden');
+    } else {
+      b.classList.add('hidden');
+    }
+  }
+
+  async function sincronizarTodo() {
+    if (!navigator.onLine) {
+      document.getElementById('loginSyncStatus').textContent = 'Modo Offline listo';
+      return;
+    }
+    try {
+      if (state.offlineQueue.length > 0) {
+        await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'syncOfflineQueue', queue: state.offlineQueue })
+        });
+        state.offlineQueue = [];
+        saveLocal();
+      }
+      const res = await fetch(`${API_URL}?action=getAll`);
+      const data = await res.json();
+      if (data.status === 'ok') {
+        state.inventario = data.inventario || [];
+        state.ventas = data.ventas || [];
+        state.gastos = data.gastos || [];
+        if (data.usuarios && data.usuarios.length) state.usuarios = data.usuarios;
+        saveLocal();
+        document.getElementById('loginSyncStatus').textContent = 'Sincronizado con la nube ✔';
+        if (state.user) renderTodo();
+      }
+    } catch (e) {
+      document.getElementById('loginSyncStatus').textContent = 'Usando datos locales';
+    }
+  }
+
+  // LOGIN Y PERMISOS
+  function iniciarSesion() {
+    const u = document.getElementById('loginUser').value.trim().toLowerCase();
+    const p = document.getElementById('loginPin').value.trim();
+    const found = state.usuarios.find(x => String(x.Usuario).toLowerCase() === u && String(x.PIN) === p);
+    if (!found) {
+      document.getElementById('loginError').classList.remove('hidden');
+      return;
+    }
+    state.user = found;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appContainer').classList.remove('hidden');
+    document.getElementById('userBadge').textContent = `${found.Nombre} (${found.Rol.toUpperCase()})`;
+
+    document.querySelectorAll('.admin-only').forEach(el => {
+      el.style.display = found.Rol === 'admin' ? '' : 'none';
+    });
+    renderTodo();
+  }
+
+  function cerrarSesion() {
+    state.user = null;
+    document.getElementById('appContainer').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+  }
+
+  function cambiarTab(tab) {
+    ['pos','inventario','gastos','cierre','usuarios'].forEach(t => {
+      document.getElementById(`sec-${t}`).classList.add('hidden');
+      const btn = document.getElementById(`tab-${t}`);
+      if (btn) btn.className = 'nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold';
+    });
+    document.getElementById(`sec-${tab}`).classList.remove('hidden');
+    document.getElementById(`tab-${tab}`).className = 'nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold';
+    if (tab === 'cierre') calcularResumenCierre();
+  }
+
+  function renderTodo() {
+    document.getElementById('lblTasaUSD').textContent = Number(state.tasas.USD).toLocaleString();
+    document.getElementById('lblTasaVES').textContent = Number(state.tasas.VES).toLocaleString();
+    renderCategorias();
+    renderProductosPOS();
+    renderCarrito();
+    renderTablaInventario();
+    renderSelectDevoluciones();
+    renderUsuarios();
+  }
+
+  // POS
+  function renderCategorias() {
+    const bar = document.getElementById('catBar');
+    bar.innerHTML = CATEGORIAS.map(c => `
+      <button onclick="state.catActiva='${c}';renderCategorias();renderProductosPOS()"
+        class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${state.catActiva===c ? 'bg-brandOrange text-white' : 'bg-white text-royal border border-slate-200'}">
+        ${c}
+      </button>
+    `).join('');
+  }
+
+  function renderProductosPOS() {
+    const q = document.getElementById('buscarProd').value.toLowerCase();
+    const filtrados = state.inventario.filter(p => {
+      const matchCat = state.catActiva === 'Todas' || p.Categoria === state.catActiva;
+      const matchText = String(p.Producto).toLowerCase().includes(q) || String(p.Codigo).toLowerCase().includes(q);
+      return matchCat && matchText;
+    });
+
+    document.getElementById('gridProductos').innerHTML = filtrados.map(p => `
+      <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex flex-col justify-between">
+        <div>
+          <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
+            ${p.Imagen_URL ? `<img src="${p.Imagen_URL}" class="h-full w-full object-cover" />` : `<span class="text-2xl">🍺</span>`}
+          </div>
+          <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria}</span>
+          <h3 class="font-bold text-xs text-slate-800 line-clamp-2">${p.Producto}</h3>
+        </div>
+        <div class="mt-2 pt-1.5 border-t flex justify-between items-center">
+          <span class="font-black text-royal text-xs">$${Number(p.Precio_COP).toLocaleString()}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded ${Number(p.Stock)<=Number(p.Stock_Minimo)?'bg-red-100 text-red-700 font-bold':'bg-slate-100 text-slate-500'}">Stock: ${p.Stock}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function agregarCarrito(codigo) {
+    const prod = state.inventario.find(p => String(p.Codigo) === String(codigo));
+    if (!prod) return;
+    const item = state.carrito.find(c => String(c.Codigo) === String(codigo));
+    if (item) item.Cantidad++;
+    else state.carrito.push({ Codigo: prod.Codigo, Producto: prod.Producto, Precio_COP: Number(prod.Precio_COP), Cantidad: 1 });
+    renderCarrito();
+  }
+
+  function vaciarCarrito() { state.carrito = []; renderCarrito(); }
+
+  function renderCarrito() {
+    const box = document.getElementById('listaCarrito');
+    if (state.carrito.length === 0) {
+      box.innerHTML = '<p class="text-slate-400 text-center py-6 text-xs">Agrega productos para facturar</p>';
+    } else {
+      box.innerHTML = state.carrito.map((item, i) => `
+        <div class="flex justify-between items-center bg-slate-50 p-2 rounded-lg">
+          <div class="flex-1">
+            <p class="font-bold text-xs">${item.Producto}</p>
+            <p class="text-[11px] text-slate-500">$${item.Precio_COP.toLocaleString()} x ${item.Cantidad}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="state.carrito[${i}].Cantidad--; if(state.carrito[${i}].Cantidad<=0) state.carrito.splice(${i},1); renderCarrito();" class="w-6 h-6 bg-slate-200 rounded font-bold">-</button>
+            <span class="text-xs font-bold w-4 text-center">${item.Cantidad}</span>
+            <button onclick="state.carrito[${i}].Cantidad++; renderCarrito();" class="w-6 h-6 bg-royal text-white rounded font-bold">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
+    document.getElementById('totalCOP').textContent = `$${totCOP.toLocaleString()}`;
+    document.getElementById('totalUSD').textContent = `$${(totCOP / state.tasas.USD).toFixed(2)} USD`;
+    document.getElementById('totalVES').textContent = `${(totCOP / state.tasas.VES).toFixed(2)} VES`;
+  }
+
+  async function procesarVenta(metodo, detalle) {
+    if (state.carrito.length === 0) return alert('El carrito está vacío');
+    const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
+    const now = new Date();
+    const venta = {
+      ID_Venta: 'V-' + Date.now(),
+      Fecha: now.toISOString().split('T')[0],
+      Hora: now.toTimeString().slice(0,5),
+      Usuario: state.user.Usuario,
+      Items: [...state.carrito],
+      Total_COP: totCOP,
+      Total_USD: Number((totCOP / state.tasas.USD).toFixed(2)),
+      Total_VES: Number((totCOP / state.tasas.VES).toFixed(2)),
+      Metodo_Pago: metodo,
+      Detalle_Pago: detalle,
+      Estado: navigator.onLine ? 'Completada' : 'Offline'
+    };
+
+    // Descontar stock local
+    venta.Items.forEach(it => {
+      const p = state.inventario.find(x => String(x.Codigo) === String(it.Codigo));
+      if (p) p.Stock = Number(p.Stock) - Number(it.Cantidad);
+    });
+    state.ventas.push(venta);
+    vaciarCarrito();
+    renderProductosPOS();
+    renderTablaInventario();
+
+    if (navigator.onLine) {
+      saveLocal();
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveVenta', data: venta }) });
+    } else {
+      state.offlineQueue.push({ type: 'saveVenta', data: venta });
+      saveLocal();
+    }
+    alert(`Venta registrada (${venta.Estado}) ✔`);
+  }
+
+  function cobrarRapido(metodo) {
+    const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
+    procesarVenta(metodo, `${metodo}: $${totCOP.toLocaleString()} COP`);
+  }
+
+  // CUENTA DIVIDIDA
+  function abrirModalPagoDividido() {
+    if (state.carrito.length === 0) return alert('Agrega productos primero');
+    const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
+    document.getElementById('divTotalCOP').textContent = `$${totCOP.toLocaleString()} COP`;
+    ['payNequi','payCOP','payUSD','payVES'].forEach(id => document.getElementById(id).value = 0);
+    recalcularDividido();
+    document.getElementById('modalPagoDiv').classList.replace('hidden','flex');
+  }
+
+  function recalcularDividido() {
+    const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
+    const nequi = Number(document.getElementById('payNequi').value) || 0;
+    const cop = Number(document.getElementById('payCOP').value) || 0;
+    const usd = (Number(document.getElementById('payUSD').value) || 0) * state.tasas.USD;
+    const ves = (Number(document.getElementById('payVES').value) || 0) * state.tasas.VES;
+    const pagado = nequi + cop + usd + ves;
+    const diff = totCOP - pagado;
+    document.getElementById('divRestante').textContent = diff > 0 ? `Faltan $${diff.toLocaleString()}` : `Vuelto: $${Math.abs(diff).toLocaleString()}`;
+  }
+
+  function confirmarPagoDividido() {
+    const nequi = Number(document.getElementById('payNequi').value) || 0;
+    const cop = Number(document.getElementById('payCOP').value) || 0;
+    const usd = Number(document.getElementById('payUSD').value) || 0;
+    const ves = Number(document.getElementById('payVES').value) || 0;
+    const detalle = `Nequi:${nequi} | COP:${cop} | USD:${usd} | VES:${ves}`;
+    cerrarModal('modalPagoDiv');
+    procesarVenta('Cuenta Dividida', detalle);
+  }
+
+  // INVENTARIO (CREAR, EDITAR, FOTO, CSV)
+  function renderTablaInventario() {
+    document.getElementById('tablaInventario').innerHTML = state.inventario.map(p => `
+      <tr>
+        <td class="p-2.5">${p.Imagen_URL ? `<img src="${p.Imagen_URL}" class="w-9 h-9 rounded object-cover"/>` : '🍺'}</td>
+        <td class="p-2.5 font-mono">${p.Codigo}</td>
+        <td class="p-2.5 font-bold">${p.Producto}</td>
+        <td class="p-2.5">${p.Categoria}</td>
+        <td class="p-2.5 font-bold text-royal">$${Number(p.Precio_COP).toLocaleString()}</td>
+        <td class="p-2.5">${p.Stock}</td>
+        <td class="p-2.5 admin-only space-x-1">
+          <button onclick="abrirModalProducto('${p.Codigo}')" class="bg-blue-100 text-royal px-2 py-1 rounded font-bold">Editar</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function abrirModalProducto(codigo = null) {
+    const p = codigo ? state.inventario.find(x => String(x.Codigo) === String(codigo)) : null;
+    document.getElementById('modalProdTitle').textContent = p ? 'Editar Producto' : 'Nuevo Producto';
+    document.getElementById('pCodigo').value = p ? p.Codigo : '';
+    document.getElementById('pCodigo').disabled = !!p;
+    document.getElementById('pNombre').value = p ? p.Producto : '';
+    document.getElementById('pCategoria').value = p ? p.Categoria : 'Solera';
+    document.getElementById('pCosto').value = p ? p.Costo_COP : '';
+    document.getElementById('pPrecio').value = p ? p.Precio_COP : '';
+    document.getElementById('pStock').value = p ? p.Stock : '';
+    document.getElementById('pMinimo').value = p ? p.Stock_Minimo : 5;
+    document.getElementById('pImgUrl').value = p ? (p.Imagen_URL || '') : '';
+    document.getElementById('modalProducto').classList.replace('hidden','flex');
+  }
+
+  async function subirFotoProducto(e) {
+    const file = e.target.files[0];
+    if (!file || !navigator.onLine) return alert('Requiere internet para subir foto');
+    document.getElementById('uploadMsg').classList.remove('hidden');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result.split(',')[1];
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'uploadImage', base64, mimeType: file.type, fileName: file.name })
+      });
+      const data = await res.json();
+      if (data.status === 'ok') document.getElementById('pImgUrl').value = data.url;
+      document.getElementById('uploadMsg').classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function guardarProducto() {
+    const prod = {
+      Codigo: document.getElementById('pCodigo').value.trim(),
+      Producto: document.getElementById('pNombre').value.trim(),
+      Categoria: document.getElementById('pCategoria').value,
+      Costo_COP: Number(document.getElementById('pCosto').value) || 0,
+      Precio_COP: Number(document.getElementById('pPrecio').value) || 0,
+      Stock: Number(document.getElementById('pStock').value) || 0,
+      Stock_Minimo: Number(document.getElementById('pMinimo').value) || 5,
+      Imagen_URL: document.getElementById('pImgUrl').value.trim()
+    };
+    if (!prod.Codigo || !prod.Producto) return alert('Código y nombre son obligatorios');
+
+    const idx = state.inventario.findIndex(x => String(x.Codigo) === prod.Codigo);
+    if (idx > -1) state.inventario[idx] = prod;
+    else state.inventario.push(prod);
+
+    saveLocal();
+    cerrarModal('modalProducto');
+    renderTodo();
+
+    if (navigator.onLine) {
+      await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'upsertProducto', data: prod }) });
+    }
+  }
+
+  function importarCSV(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        const nuevos = results.data.map(r => ({
+          Codigo: String(r.Codigo || r.codigo || Date.now()),
+          Producto: r.Producto || r.producto || 'Sin nombre',
+          Categoria: r.Categoria || r.categoria || 'Otros',
+          Costo_COP: Number(r.Costo_COP || 0),
+          Precio_COP: Number(r.Precio_COP || 0),
+          Stock: Number(r.Stock || 0),
+          Stock_Minimo: Number(r.Stock_Minimo || 5),
+          Imagen_URL: r.Imagen_URL || ''
+        }));
+        state.inventario.push(...nuevos);
+        saveLocal();
+        renderTodo();
+        if (navigator.onLine) {
+          await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'bulkInventario', data: nuevos }) });
+        }
+        alert(`${nuevos.length} productos importados correctamente ✔`);
+      }
+    });
+  }
+
+  // GASTOS, DEVOLUCIONES Y CIERRE
+  async function registrarGasto() {
+    const concepto = document.getElementById('gastoConcepto').value.trim();
+    const moneda = document.getElementById('gastoMoneda').value;
+    const monto = Number(document.getElementById('gastoMonto').value) || 0;
+    if (!concepto || monto <= 0) return alert('Completa concepto y monto');
+
+    let montoCOP = monto;
+    if (moneda === 'USD') montoCOP = monto * state.tasas.USD;
+    if (moneda === 'VES') montoCOP = monto * state.tasas.VES;
+
+    const gasto = {
+      ID_Gasto: 'G-' + Date.now(),
+      Fecha: new Date().toISOString().split('T')[0],
+      Usuario: state.user.Usuario,
+      Concepto: concepto,
+      Monto_COP: montoCOP,
+      Moneda_Original: moneda,
+      Monto_Original: monto
+    };
+    state.gastos.push(gasto);
+    document.getElementById('gastoConcepto').value = '';
+    document.getElementById('gastoMonto').value = '';
+
+    if (navigator.onLine) {
+      saveLocal();
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveGasto', data: gasto }) });
+    } else {
+      state.offlineQueue.push({ type: 'saveGasto', data: gasto });
+      saveLocal();
+    }
+    alert('Gasto registrado ✔');
+  }
+
+  function renderSelectDevoluciones() {
+    document.getElementById('devProducto').innerHTML = state.inventario.map(p => `<option value="${p.Codigo}">${p.Producto}</option>`).join('');
+  }
+
+  async function registrarDevolucion() {
+    const cod = document.getElementById('devProducto').value;
+    const cant = Number(document.getElementById('devCantidad').value) || 1;
+    const motivo = document.getElementById('devMotivo').value.trim() || 'Devolución cliente';
+    const prod = state.inventario.find(p => String(p.Codigo) === String(cod));
+    if (!prod) return;
+
+    prod.Stock = Number(prod.Stock) + cant;
+    const dev = {
+      ID_Dev: 'D-' + Date.now(),
+      Fecha: new Date().toISOString().split('T')[0],
+      Usuario: state.user.Usuario,
+      Codigo: cod,
+      Producto: prod.Producto,
+      Cantidad: cant,
+      Monto_COP: Number(prod.Precio_COP) * cant,
+      Motivo: motivo
+    };
+    saveLocal();
+    renderTodo();
+    if (navigator.onLine) {
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveDevolucion', data: dev }) });
+    }
+    alert('Devolución aplicada y stock actualizado ✔');
+  }
+
+  function calcularResumenCierre() {
+    const hoy = new Date().toISOString().split('T')[0];
+    const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
+    const gHoy = state.gastos.filter(g => String(g.Fecha).startsWith(hoy)).reduce((s, g) => s + Number(g.Monto_COP), 0);
+    document.getElementById('cierreVentas').textContent = `$${vHoy.toLocaleString()}`;
+    document.getElementById('cierreGastos').textContent = `$${gHoy.toLocaleString()}`;
+  }
+
+  async function guardarCierreCaja() {
+    const hoy = new Date().toISOString().split('T')[0];
+    const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
+    const gHoy = state.gastos.filter(g => String(g.Fecha).startsWith(hoy)).reduce((s, g) => s + Number(g.Monto_COP), 0);
+    const cierre = {
+      ID_Cierre: 'C-' + Date.now(),
+      Fecha: hoy,
+      Usuario: state.user.Usuario,
+      Total_Ventas_COP: vHoy,
+      Total_Nequi_COP: Number(document.getElementById('inpCierreNequi').value) || 0,
+      Efectivo_COP: Number(document.getElementById('inpCierreCOP').value) || 0,
+      Efectivo_USD: Number(document.getElementById('inpCierreUSD').value) || 0,
+      Efectivo_VES: Number(document.getElementById('inpCierreVES').value) || 0,
+      Total_Gastos_COP: gHoy,
+      Saldo_Final_COP: vHoy - gHoy
+    };
+
+    if (navigator.onLine) {
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveCierre', data: cierre }) });
+    } else {
+      state.offlineQueue.push({ type: 'saveCierre', data: cierre });
+      saveLocal();
+    }
+    alert('Cierre de caja guardado ✔');
+  }
+
+  // USUARIOS Y TASAS
+  function renderUsuarios() {
+    document.getElementById('listaUsuarios').innerHTML = state.usuarios.map(u => `
+      <div class="py-2 flex justify-between">
+        <span><strong>${u.Nombre}</strong> (${u.Usuario}) - PIN: ${u.PIN}</span>
+        <span class="uppercase text-brandOrange font-bold">${u.Rol}</span>
+      </div>
+    `).join('');
+  }
+
+  async function guardarUsuario() {
+    const u = {
+      Usuario: document.getElementById('newUser').value.trim(),
+      PIN: document.getElementById('newPin').value.trim(),
+      Nombre: document.getElementById('newNombre').value.trim(),
+      Rol: document.getElementById('newRol').value
+    };
+    if (!u.Usuario || !u.PIN) return alert('Usuario y PIN obligatorios');
+    state.usuarios.push(u);
+    saveLocal();
+    renderUsuarios();
+    if (navigator.onLine) {
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'upsertUsuario', data: u }) });
+    }
+  }
+
+  function abrirModalTasas() {
+    document.getElementById('inpTasaUSD').value = state.tasas.USD;
+    document.getElementById('inpTasaVES').value = state.tasas.VES;
+    document.getElementById('modalTasas').classList.replace('hidden','flex');
+  }
+
+  function guardarTasas() {
+    state.tasas.USD = Number(document.getElementById('inpTasaUSD').value) || 4000;
+    state.tasas.VES = Number(document.getElementById('inpTasaVES').value) || 80;
+    saveLocal();
+    cerrarModal('modalTasas');
+    renderTodo();
+  }
+
+  function cerrarModal(id) { document.getElementById(id).classList.replace('flex','hidden'); }
+</script>
+</body>
+</html>
