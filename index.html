@@ -63,7 +63,6 @@
         </div>
       </div>
 
-      <!-- INDICADOR ONLINE / OFFLINE Y COLA -->
       <div class="flex items-center gap-2">
         <button id="syncBtn" onclick="sincronizarTodo()" class="flex items-center gap-1.5 bg-royalDark px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-700">
           <span id="netDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
@@ -80,7 +79,7 @@
         <span>1 USD = <strong id="lblTasaUSD">4,000</strong> COP</span>
         <span>1 VES = <strong id="lblTasaVES">80</strong> COP</span>
       </div>
-      <button id="btnEditarTasas" onclick="abrirModalTasas()" class="text-brandOrange font-bold underline">Cambiar Tasas</button>
+      <button onclick="abrirModalTasas()" class="text-brandOrange font-bold underline">Cambiar Tasas</button>
     </div>
   </header>
 
@@ -89,8 +88,9 @@
     <div class="max-w-7xl mx-auto flex gap-1.5 min-w-max">
       <button onclick="cambiarTab('pos')" id="tab-pos" class="nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold">🛒 Facturar (POS)</button>
       <button onclick="cambiarTab('inventario')" id="tab-inventario" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">📦 Inventario</button>
-      <button onclick="cambiarTab('gastos')" id="tab-gastos" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">💸 Gastos & Dev.</button>
+      <button onclick="cambiarTab('gastos')" id="tab-gastos" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">💸 Gastos / Mermas</button>
       <button onclick="cambiarTab('cierre')" id="tab-cierre" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">🧾 Cierre de Caja</button>
+      <button onclick="cambiarTab('ganancias')" id="tab-ganancias" class="nav-btn admin-only bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">📊 Ganancias</button>
       <button onclick="cambiarTab('usuarios')" id="tab-usuarios" class="nav-btn admin-only bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">👥 Usuarios</button>
     </div>
   </nav>
@@ -102,22 +102,24 @@
     <section id="sec-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-3">
         <input id="buscarProd" oninput="renderProductosPOS()" type="text" placeholder="🔍 Buscar producto o código..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-royal" />
-
-        <!-- CATEGORÍAS -->
         <div id="catBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-
-        <!-- GRID PRODUCTOS -->
         <div id="gridProductos" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
       </div>
 
       <!-- CARRITO / CUENTA ACTUAL -->
       <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col h-fit sticky top-36">
-        <div class="flex justify-between items-center border-b pb-2 mb-3">
+        <div class="flex justify-between items-center border-b pb-2 mb-2">
           <h2 class="font-black text-royal text-base">Cuenta Actual</h2>
           <button onclick="vaciarCarrito()" class="text-xs text-red-500 font-semibold">Limpiar</button>
         </div>
 
-        <div id="listaCarrito" class="space-y-2 max-h-64 overflow-y-auto mb-3 text-sm">
+        <!-- SELECTOR DETAL VS POR MAYOR -->
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-3 text-xs font-bold">
+          <button id="btnTipoDetal" onclick="cambiarTipoVenta('Detal')" class="bg-royal text-white py-1.5 rounded-lg transition">🏷️ Detal</button>
+          <button id="btnTipoMayor" onclick="cambiarTipoVenta('Mayor')" class="text-slate-600 py-1.5 rounded-lg transition">📦 Por Mayor</button>
+        </div>
+
+        <div id="listaCarrito" class="space-y-2 max-h-60 overflow-y-auto mb-3 text-sm">
           <p class="text-slate-400 text-center py-6 text-xs">Agrega productos para facturar</p>
         </div>
 
@@ -149,7 +151,7 @@
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-black text-royal text-lg">Inventario Polarfres</h2>
-          <p class="text-xs text-slate-500">Gestiona precios, nombres, fotos o carga masiva CSV</p>
+          <p class="text-xs text-slate-500">Gestiona precios detal/mayor, fotos o carga masiva CSV</p>
         </div>
         <div class="flex flex-wrap gap-2 admin-only">
           <label class="bg-royal text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer hover:bg-royalDark">
@@ -168,7 +170,8 @@
               <th class="p-3">Código</th>
               <th class="p-3">Producto</th>
               <th class="p-3">Categoría</th>
-              <th class="p-3">Precio COP</th>
+              <th class="p-3">Detal COP</th>
+              <th class="p-3">Mayor COP</th>
               <th class="p-3">Stock</th>
               <th class="p-3 admin-only">Acción</th>
             </tr>
@@ -178,12 +181,12 @@
       </div>
     </section>
 
-    <!-- 3. MÓDULO GASTOS Y DEVOLUCIONES -->
-    <section id="sec-gastos" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- 3. MÓDULO GASTOS, DEVOLUCIONES Y MERMAS/OBSEQUIOS -->
+    <section id="sec-gastos" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
       <!-- GASTOS -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-        <h2 class="font-black text-royal text-base">Registrar Gasto de Caja</h2>
-        <input id="gastoConcepto" type="text" placeholder="Concepto (ej: Hielo, bolsas, pago proveedor)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
+        <h2 class="font-black text-royal text-base">💸 Gasto de Caja</h2>
+        <input id="gastoConcepto" type="text" placeholder="Concepto (ej: Hielo, bolsas)" class="w-full border rounded-xl px-3 py-2 text-sm" />
         <div class="grid grid-cols-2 gap-2">
           <select id="gastoMoneda" class="border rounded-xl px-3 py-2 text-sm">
             <option value="COP">Pesos (COP)</option>
@@ -193,18 +196,33 @@
           <input id="gastoMonto" type="number" placeholder="Monto" class="border rounded-xl px-3 py-2 text-sm" />
         </div>
         <button onclick="registrarGasto()" class="w-full bg-royal text-white font-bold py-2.5 rounded-xl text-sm">Guardar Gasto</button>
-        <div id="listaGastosHoy" class="pt-2 border-t text-xs space-y-1"></div>
+      </div>
+
+      <!-- MERMAS / OBSEQUIOS / CONSUMO -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
+        <h2 class="font-black text-red-600 text-base">🎁 Mermas, Dañados y Regalos</h2>
+        <select id="mermaTipo" class="w-full border rounded-xl px-3 py-2 text-sm">
+          <option value="Obsequio / Regalo">🎁 Obsequio / Regalo</option>
+          <option value="Producto Dañado / Merma">💔 Producto Dañado / Vencido</option>
+          <option value="Consumo Interno">🍻 Consumo Interno / Dueña</option>
+        </select>
+        <select id="mermaProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mermaCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
+          <input id="mermaMotivo" type="text" placeholder="Detalle / Motivo" class="border rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <button onclick="registrarMerma()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm">Descontar Inventario</button>
       </div>
 
       <!-- DEVOLUCIONES -->
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-        <h2 class="font-black text-brandOrange text-base">Registrar Devolución</h2>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
+        <h2 class="font-black text-brandOrange text-base">↩️ Devolución de Cliente</h2>
         <select id="devProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
         <div class="grid grid-cols-2 gap-2">
           <input id="devCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
           <input id="devMotivo" type="text" placeholder="Motivo" class="border rounded-xl px-3 py-2 text-sm" />
         </div>
-        <button onclick="registrarDevolucion()" class="w-full bg-brandOrange text-white font-bold py-2.5 rounded-xl text-sm">Procesar Devolución</button>
+        <button onclick="registrarDevolucion()" class="w-full bg-brandOrange text-white font-bold py-2.5 rounded-xl text-sm">Reintegrar Stock</button>
       </div>
     </section>
 
@@ -237,10 +255,67 @@
           </div>
         </div>
       </div>
-      <button onclick="guardarCierreCaja()" class="w-full bg-royal text-white font-black py-3 rounded-xl">Cerrar Caja y Guardar (Funciona Offline)</button>
+      <button onclick="guardarCierreCaja()" class="w-full bg-royal text-white font-black py-3 rounded-xl">Cerrar Caja y Ver Resumen</button>
+      <div id="resultadoCierreBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-1"></div>
     </section>
 
-    <!-- 5. MÓDULO USUARIOS (SOLO ADMIN) -->
+    <!-- 5. MÓDULO GANANCIAS Y COMPARATIVAS (SOLO ADMIN) -->
+    <section id="sec-ganancias" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-black text-royal text-lg">Reporte de Ganancias Reales</h2>
+          <p class="text-xs text-slate-500">Ventas menos costo de mercancía, gastos y mermas/regalos</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="filtrosGanancias">
+          <button onclick="calcularGanancias('diario')" id="fg-diario" class="fg-btn bg-royal text-white px-3 py-1.5 rounded-xl text-xs font-bold">Hoy</button>
+          <button onclick="calcularGanancias('semanal')" id="fg-semanal" class="fg-btn bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">Semanal</button>
+          <button onclick="calcularGanancias('quincenal')" id="fg-quincenal" class="fg-btn bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">Quincenal</button>
+          <button onclick="calcularGanancias('mensual')" id="fg-mensual" class="fg-btn bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">Mensual</button>
+          <button onclick="calcularGanancias('trimestral')" id="fg-trimestral" class="fg-btn bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">Trimestral</button>
+        </div>
+      </div>
+
+      <!-- TARJETAS MÉTRICAS -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500">Ventas Brutas</span>
+          <p id="ganVentas" class="text-lg font-black text-royal mt-1">$0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500">Costo Mercancía</span>
+          <p id="ganCostos" class="text-lg font-black text-slate-700 mt-1">$0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500">Gastos + Mermas</span>
+          <p id="ganGastosMermas" class="text-lg font-black text-red-600 mt-1">$0</p>
+        </div>
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+          <span class="text-xs font-bold text-emerald-800">GANANCIA NETA</span>
+          <p id="ganNeta" class="text-xl font-black text-emerald-700 mt-1">$0</p>
+        </div>
+      </div>
+
+      <!-- COMPARATIVA SEMANA ACTUAL VS SEMANA ANTERIOR -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="font-black text-royal text-sm mb-3">📈 Comparativa: Esta Semana vs. Semana Anterior</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="bg-blue-50 p-3 rounded-xl">
+            <span class="text-slate-500">Ganancia Neta Esta Semana</span>
+            <p id="compSemActual" class="text-base font-black text-royal mt-1">$0</p>
+          </div>
+          <div class="bg-slate-100 p-3 rounded-xl">
+            <span class="text-slate-500">Ganancia Neta Semana Pasada</span>
+            <p id="compSemAnterior" class="text-base font-black text-slate-700 mt-1">$0</p>
+          </div>
+          <div class="bg-orange-50 p-3 rounded-xl">
+            <span class="text-slate-500">Variación Semanal</span>
+            <p id="compVariacion" class="text-base font-black text-brandOrange mt-1">0%</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. MÓDULO USUARIOS (SOLO ADMIN) -->
     <section id="sec-usuarios" class="hidden max-w-xl mx-auto bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
       <h2 class="font-black text-royal text-lg">Usuarios y Permisos</h2>
       <div class="grid grid-cols-2 gap-2 text-sm">
@@ -272,9 +347,21 @@
       </select>
     </div>
     <input id="pNombre" type="text" placeholder="Nombre del producto" class="w-full border rounded-xl px-3 py-2 text-sm" />
+    <div class="grid grid-cols-3 gap-2 text-xs">
+      <div>
+        <label class="font-bold text-slate-500">Costo COP</label>
+        <input id="pCosto" type="number" placeholder="0" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
+      </div>
+      <div>
+        <label class="font-bold text-royal">Detal COP</label>
+        <input id="pPrecio" type="number" placeholder="0" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
+      </div>
+      <div>
+        <label class="font-bold text-brandOrange">Mayor COP</label>
+        <input id="pPrecioMayor" type="number" placeholder="0" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
+      </div>
+    </div>
     <div class="grid grid-cols-2 gap-2 text-sm">
-      <input id="pCosto" type="number" placeholder="Costo COP" class="border rounded-xl px-3 py-2" />
-      <input id="pPrecio" type="number" placeholder="Precio Venta COP" class="border rounded-xl px-3 py-2" />
       <input id="pStock" type="number" placeholder="Stock actual" class="border rounded-xl px-3 py-2" />
       <input id="pMinimo" type="number" placeholder="Stock mínimo" value="5" class="border rounded-xl px-3 py-2" />
     </div>
@@ -335,7 +422,7 @@
     </div>
     <div>
       <label class="text-xs font-bold">1 Bolívar (VES) en Pesos (COP)</label>
-      <input id="inpTasaVES" type="number" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
+      <input id="inpTasaVES" type="number" step="0.01" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
     </div>
     <div class="flex gap-2">
       <button onclick="cerrarModal('modalTasas')" class="flex-1 bg-slate-200 py-2 rounded-xl text-xs font-bold">Cancelar</button>
@@ -345,17 +432,18 @@
 </div>
 
 <script>
-  // ESTADO GLOBAL + LOCALSTORAGE OFFLINE
   let state = {
     inventario: JSON.parse(localStorage.getItem('pf_inv') || '[]'),
     ventas: JSON.parse(localStorage.getItem('pf_ven') || '[]'),
     gastos: JSON.parse(localStorage.getItem('pf_gas') || '[]'),
+    mermas: JSON.parse(localStorage.getItem('pf_mer') || '[]'),
     usuarios: JSON.parse(localStorage.getItem('pf_usu') || '[{"Usuario":"admin","PIN":"1234","Rol":"admin","Nombre":"Dueña Polarfres"}]'),
     offlineQueue: JSON.parse(localStorage.getItem('pf_queue') || '[]'),
     tasas: JSON.parse(localStorage.getItem('pf_tasas') || '{"USD":4000,"VES":80}'),
     user: null,
     carrito: [],
-    catActiva: 'Todas'
+    catActiva: 'Todas',
+    tipoVenta: 'Detal'
   };
 
   const CATEGORIAS = ['Todas','Solera','Light','Caroreña','Pepsi','Golden','Maltín Polar','Vino','Ron','Whisky','Otros'];
@@ -364,13 +452,13 @@
     localStorage.setItem('pf_inv', JSON.stringify(state.inventario));
     localStorage.setItem('pf_ven', JSON.stringify(state.ventas));
     localStorage.setItem('pf_gas', JSON.stringify(state.gastos));
+    localStorage.setItem('pf_mer', JSON.stringify(state.mermas));
     localStorage.setItem('pf_usu', JSON.stringify(state.usuarios));
     localStorage.setItem('pf_queue', JSON.stringify(state.offlineQueue));
     localStorage.setItem('pf_tasas', JSON.stringify(state.tasas));
     actualizarBadgeOffline();
   }
 
-  // INICIALIZACIÓN Y SINCRONIZACIÓN
   window.addEventListener('load', () => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
     actualizarEstadoRed();
@@ -417,6 +505,7 @@
         state.inventario = data.inventario || [];
         state.ventas = data.ventas || [];
         state.gastos = data.gastos || [];
+        state.mermas = data.mermas || [];
         if (data.usuarios && data.usuarios.length) state.usuarios = data.usuarios;
         saveLocal();
         document.getElementById('loginSyncStatus').textContent = 'Sincronizado con la nube ✔';
@@ -427,7 +516,6 @@
     }
   }
 
-  // LOGIN Y PERMISOS
   function iniciarSesion() {
     const u = document.getElementById('loginUser').value.trim().toLowerCase();
     const p = document.getElementById('loginPin').value.trim();
@@ -454,7 +542,7 @@
   }
 
   function cambiarTab(tab) {
-    ['pos','inventario','gastos','cierre','usuarios'].forEach(t => {
+    ['pos','inventario','gastos','cierre','ganancias','usuarios'].forEach(t => {
       document.getElementById(`sec-${t}`).classList.add('hidden');
       const btn = document.getElementById(`tab-${t}`);
       if (btn) btn.className = 'nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold';
@@ -462,6 +550,7 @@
     document.getElementById(`sec-${tab}`).classList.remove('hidden');
     document.getElementById(`tab-${tab}`).className = 'nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold';
     if (tab === 'cierre') calcularResumenCierre();
+    if (tab === 'ganancias') calcularGanancias('diario');
   }
 
   function renderTodo() {
@@ -471,14 +560,28 @@
     renderProductosPOS();
     renderCarrito();
     renderTablaInventario();
-    renderSelectDevoluciones();
+    renderSelectoresSalidas();
     renderUsuarios();
   }
 
-  // POS
+  // POS & DETAL / POR MAYOR
+  function cambiarTipoVenta(tipo) {
+    state.tipoVenta = tipo;
+    document.getElementById('btnTipoDetal').className = tipo === 'Detal' ? 'bg-royal text-white py-1.5 rounded-lg transition' : 'text-slate-600 py-1.5 rounded-lg transition';
+    document.getElementById('btnTipoMayor').className = tipo === 'Mayor' ? 'bg-brandOrange text-white py-1.5 rounded-lg transition' : 'text-slate-600 py-1.5 rounded-lg transition';
+
+    state.carrito.forEach(item => {
+      const prod = state.inventario.find(p => String(p.Codigo) === String(item.Codigo));
+      if (prod) {
+        item.Precio_COP = tipo === 'Mayor' ? Number(prod.Precio_Mayor_COP || prod.Precio_COP) : Number(prod.Precio_COP);
+      }
+    });
+    renderProductosPOS();
+    renderCarrito();
+  }
+
   function renderCategorias() {
-    const bar = document.getElementById('catBar');
-    bar.innerHTML = CATEGORIAS.map(c => `
+    document.getElementById('catBar').innerHTML = CATEGORIAS.map(c => `
       <button onclick="state.catActiva='${c}';renderCategorias();renderProductosPOS()"
         class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${state.catActiva===c ? 'bg-brandOrange text-white' : 'bg-white text-royal border border-slate-200'}">
         ${c}
@@ -494,7 +597,9 @@
       return matchCat && matchText;
     });
 
-    document.getElementById('gridProductos').innerHTML = filtrados.map(p => `
+    document.getElementById('gridProductos').innerHTML = filtrados.map(p => {
+      const precioMostrar = state.tipoVenta === 'Mayor' ? Number(p.Precio_Mayor_COP || p.Precio_COP) : Number(p.Precio_COP);
+      return `
       <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex flex-col justify-between">
         <div>
           <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
@@ -504,19 +609,30 @@
           <h3 class="font-bold text-xs text-slate-800 line-clamp-2">${p.Producto}</h3>
         </div>
         <div class="mt-2 pt-1.5 border-t flex justify-between items-center">
-          <span class="font-black text-royal text-xs">$${Number(p.Precio_COP).toLocaleString()}</span>
+          <span class="font-black text-royal text-xs">$${precioMostrar.toLocaleString()}</span>
           <span class="text-[10px] px-1.5 py-0.5 rounded ${Number(p.Stock)<=Number(p.Stock_Minimo)?'bg-red-100 text-red-700 font-bold':'bg-slate-100 text-slate-500'}">Stock: ${p.Stock}</span>
         </div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   }
 
   function agregarCarrito(codigo) {
     const prod = state.inventario.find(p => String(p.Codigo) === String(codigo));
     if (!prod) return;
+    const precio = state.tipoVenta === 'Mayor' ? Number(prod.Precio_Mayor_COP || prod.Precio_COP) : Number(prod.Precio_COP);
     const item = state.carrito.find(c => String(c.Codigo) === String(codigo));
-    if (item) item.Cantidad++;
-    else state.carrito.push({ Codigo: prod.Codigo, Producto: prod.Producto, Precio_COP: Number(prod.Precio_COP), Cantidad: 1 });
+    if (item) {
+      item.Cantidad++;
+      item.Precio_COP = precio;
+    } else {
+      state.carrito.push({
+        Codigo: prod.Codigo,
+        Producto: prod.Producto,
+        Precio_COP: precio,
+        Costo_COP: Number(prod.Costo_COP || 0),
+        Cantidad: 1
+      });
+    }
     renderCarrito();
   }
 
@@ -550,6 +666,7 @@
   async function procesarVenta(metodo, detalle) {
     if (state.carrito.length === 0) return alert('El carrito está vacío');
     const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
+    const costoTot = state.carrito.reduce((s, i) => s + (Number(i.Costo_COP || 0) * i.Cantidad), 0);
     const now = new Date();
     const venta = {
       ID_Venta: 'V-' + Date.now(),
@@ -562,10 +679,11 @@
       Total_VES: Number((totCOP / state.tasas.VES).toFixed(2)),
       Metodo_Pago: metodo,
       Detalle_Pago: detalle,
-      Estado: navigator.onLine ? 'Completada' : 'Offline'
+      Estado: navigator.onLine ? 'Completada' : 'Offline',
+      Tipo_Venta: state.tipoVenta,
+      Costo_Total_COP: costoTot
     };
 
-    // Descontar stock local
     venta.Items.forEach(it => {
       const p = state.inventario.find(x => String(x.Codigo) === String(it.Codigo));
       if (p) p.Stock = Number(p.Stock) - Number(it.Cantidad);
@@ -582,7 +700,7 @@
       state.offlineQueue.push({ type: 'saveVenta', data: venta });
       saveLocal();
     }
-    alert(`Venta registrada (${venta.Estado}) ✔`);
+    alert(`Venta (${venta.Tipo_Venta}) registrada ✔`);
   }
 
   function cobrarRapido(metodo) {
@@ -606,8 +724,7 @@
     const cop = Number(document.getElementById('payCOP').value) || 0;
     const usd = (Number(document.getElementById('payUSD').value) || 0) * state.tasas.USD;
     const ves = (Number(document.getElementById('payVES').value) || 0) * state.tasas.VES;
-    const pagado = nequi + cop + usd + ves;
-    const diff = totCOP - pagado;
+    const diff = totCOP - (nequi + cop + usd + ves);
     document.getElementById('divRestante').textContent = diff > 0 ? `Faltan $${diff.toLocaleString()}` : `Vuelto: $${Math.abs(diff).toLocaleString()}`;
   }
 
@@ -616,12 +733,11 @@
     const cop = Number(document.getElementById('payCOP').value) || 0;
     const usd = Number(document.getElementById('payUSD').value) || 0;
     const ves = Number(document.getElementById('payVES').value) || 0;
-    const detalle = `Nequi:${nequi} | COP:${cop} | USD:${usd} | VES:${ves}`;
     cerrarModal('modalPagoDiv');
-    procesarVenta('Cuenta Dividida', detalle);
+    procesarVenta('Cuenta Dividida', `Nequi:${nequi} | COP:${cop} | USD:${usd} | VES:${ves}`);
   }
 
-  // INVENTARIO (CREAR, EDITAR, FOTO, CSV)
+  // INVENTARIO
   function renderTablaInventario() {
     document.getElementById('tablaInventario').innerHTML = state.inventario.map(p => `
       <tr>
@@ -630,8 +746,9 @@
         <td class="p-2.5 font-bold">${p.Producto}</td>
         <td class="p-2.5">${p.Categoria}</td>
         <td class="p-2.5 font-bold text-royal">$${Number(p.Precio_COP).toLocaleString()}</td>
+        <td class="p-2.5 font-bold text-brandOrange">$${Number(p.Precio_Mayor_COP || p.Precio_COP).toLocaleString()}</td>
         <td class="p-2.5">${p.Stock}</td>
-        <td class="p-2.5 admin-only space-x-1">
+        <td class="p-2.5 admin-only">
           <button onclick="abrirModalProducto('${p.Codigo}')" class="bg-blue-100 text-royal px-2 py-1 rounded font-bold">Editar</button>
         </td>
       </tr>
@@ -647,6 +764,7 @@
     document.getElementById('pCategoria').value = p ? p.Categoria : 'Solera';
     document.getElementById('pCosto').value = p ? p.Costo_COP : '';
     document.getElementById('pPrecio').value = p ? p.Precio_COP : '';
+    document.getElementById('pPrecioMayor').value = p ? (p.Precio_Mayor_COP || p.Precio_COP) : '';
     document.getElementById('pStock').value = p ? p.Stock : '';
     document.getElementById('pMinimo').value = p ? p.Stock_Minimo : 5;
     document.getElementById('pImgUrl').value = p ? (p.Imagen_URL || '') : '';
@@ -672,12 +790,14 @@
   }
 
   async function guardarProducto() {
+    const precioDetal = Number(document.getElementById('pPrecio').value) || 0;
     const prod = {
       Codigo: document.getElementById('pCodigo').value.trim(),
       Producto: document.getElementById('pNombre').value.trim(),
       Categoria: document.getElementById('pCategoria').value,
       Costo_COP: Number(document.getElementById('pCosto').value) || 0,
-      Precio_COP: Number(document.getElementById('pPrecio').value) || 0,
+      Precio_COP: precioDetal,
+      Precio_Mayor_COP: Number(document.getElementById('pPrecioMayor').value) || precioDetal,
       Stock: Number(document.getElementById('pStock').value) || 0,
       Stock_Minimo: Number(document.getElementById('pMinimo').value) || 5,
       Imagen_URL: document.getElementById('pImgUrl').value.trim()
@@ -704,28 +824,38 @@
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        const nuevos = results.data.map(r => ({
-          Codigo: String(r.Codigo || r.codigo || Date.now()),
-          Producto: r.Producto || r.producto || 'Sin nombre',
-          Categoria: r.Categoria || r.categoria || 'Otros',
-          Costo_COP: Number(r.Costo_COP || 0),
-          Precio_COP: Number(r.Precio_COP || 0),
-          Stock: Number(r.Stock || 0),
-          Stock_Minimo: Number(r.Stock_Minimo || 5),
-          Imagen_URL: r.Imagen_URL || ''
-        }));
+        const nuevos = results.data.map(r => {
+          const pDetal = Number(r.Precio_COP || 0);
+          return {
+            Codigo: String(r.Codigo || r.codigo || Date.now()),
+            Producto: r.Producto || r.producto || 'Sin nombre',
+            Categoria: r.Categoria || r.categoria || 'Otros',
+            Costo_COP: Number(r.Costo_COP || 0),
+            Precio_COP: pDetal,
+            Precio_Mayor_COP: Number(r.Precio_Mayor_COP || pDetal),
+            Stock: Number(r.Stock || 0),
+            Stock_Minimo: Number(r.Stock_Minimo || 5),
+            Imagen_URL: r.Imagen_URL || ''
+          };
+        });
         state.inventario.push(...nuevos);
         saveLocal();
         renderTodo();
         if (navigator.onLine) {
           await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'bulkInventario', data: nuevos }) });
         }
-        alert(`${nuevos.length} productos importados correctamente ✔`);
+        alert(`${nuevos.length} productos importados ✔`);
       }
     });
   }
 
-  // GASTOS, DEVOLUCIONES Y CIERRE
+  // GASTOS, MERMAS/OBSEQUIOS Y DEVOLUCIONES
+  function renderSelectoresSalidas() {
+    const opts = state.inventario.map(p => `<option value="${p.Codigo}">${p.Producto} (Stock: ${p.Stock})</option>`).join('');
+    document.getElementById('devProducto').innerHTML = opts;
+    document.getElementById('mermaProducto').innerHTML = opts;
+  }
+
   async function registrarGasto() {
     const concepto = document.getElementById('gastoConcepto').value.trim();
     const moneda = document.getElementById('gastoMoneda').value;
@@ -759,8 +889,38 @@
     alert('Gasto registrado ✔');
   }
 
-  function renderSelectDevoluciones() {
-    document.getElementById('devProducto').innerHTML = state.inventario.map(p => `<option value="${p.Codigo}">${p.Producto}</option>`).join('');
+  async function registrarMerma() {
+    const tipo = document.getElementById('mermaTipo').value;
+    const cod = document.getElementById('mermaProducto').value;
+    const cant = Number(document.getElementById('mermaCantidad').value) || 1;
+    const motivo = document.getElementById('mermaMotivo').value.trim() || tipo;
+    const prod = state.inventario.find(p => String(p.Codigo) === String(cod));
+    if (!prod) return;
+
+    prod.Stock = Number(prod.Stock) - cant;
+    const merma = {
+      ID_Salida: 'M-' + Date.now(),
+      Fecha: new Date().toISOString().split('T')[0],
+      Usuario: state.user.Usuario,
+      Tipo_Salida: tipo,
+      Codigo: cod,
+      Producto: prod.Producto,
+      Cantidad: cant,
+      Costo_Total_COP: Number(prod.Costo_COP || 0) * cant,
+      Motivo: motivo
+    };
+    state.mermas.push(merma);
+    document.getElementById('mermaMotivo').value = '';
+
+    if (navigator.onLine) {
+      saveLocal();
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveMerma', data: merma }) });
+    } else {
+      state.offlineQueue.push({ type: 'saveMerma', data: merma });
+      saveLocal();
+    }
+    renderTodo();
+    alert(`Salida (${tipo}) descontada del inventario ✔`);
   }
 
   async function registrarDevolucion() {
@@ -789,6 +949,7 @@
     alert('Devolución aplicada y stock actualizado ✔');
   }
 
+  // CIERRE DE CAJA DETALLADO
   function calcularResumenCierre() {
     const hoy = new Date().toISOString().split('T')[0];
     const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
@@ -801,17 +962,33 @@
     const hoy = new Date().toISOString().split('T')[0];
     const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
     const gHoy = state.gastos.filter(g => String(g.Fecha).startsWith(hoy)).reduce((s, g) => s + Number(g.Monto_COP), 0);
+
+    const nequi = Number(document.getElementById('inpCierreNequi').value) || 0;
+    const cop = Number(document.getElementById('inpCierreCOP').value) || 0;
+    const usd = Number(document.getElementById('inpCierreUSD').value) || 0;
+    const ves = Number(document.getElementById('inpCierreVES').value) || 0;
+
+    const totalContadoCOP = nequi + cop + (usd * state.tasas.USD) + (ves * state.tasas.VES);
+    const esperadoCOP = vHoy - gHoy;
+    const diferencia = totalContadoCOP - esperadoCOP;
+
+    const estadoCuadre = diferencia === 0
+      ? '<span class="text-emerald-700 font-black">✅ CAJA CUADRADA PERFECTA</span>'
+      : (diferencia > 0
+          ? `<span class="text-amber-600 font-black">⚠️ SOBRANTE: +$${diferencia.toLocaleString()} COP</span>`
+          : `<span class="text-red-600 font-black">❌ FALTANTE: -$${Math.abs(diferencia).toLocaleString()} COP</span>`);
+
     const cierre = {
       ID_Cierre: 'C-' + Date.now(),
       Fecha: hoy,
       Usuario: state.user.Usuario,
       Total_Ventas_COP: vHoy,
-      Total_Nequi_COP: Number(document.getElementById('inpCierreNequi').value) || 0,
-      Efectivo_COP: Number(document.getElementById('inpCierreCOP').value) || 0,
-      Efectivo_USD: Number(document.getElementById('inpCierreUSD').value) || 0,
-      Efectivo_VES: Number(document.getElementById('inpCierreVES').value) || 0,
+      Total_Nequi_COP: nequi,
+      Efectivo_COP: cop,
+      Efectivo_USD: usd,
+      Efectivo_VES: ves,
       Total_Gastos_COP: gHoy,
-      Saldo_Final_COP: vHoy - gHoy
+      Saldo_Final_COP: totalContadoCOP
     };
 
     if (navigator.onLine) {
@@ -820,7 +997,92 @@
       state.offlineQueue.push({ type: 'saveCierre', data: cierre });
       saveLocal();
     }
-    alert('Cierre de caja guardado ✔');
+
+    const box = document.getElementById('resultadoCierreBox');
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <p class="font-black text-royal text-sm mb-1">📋 Resumen de Cierre (${hoy})</p>
+      <p>• Ventas del día: <strong>$${vHoy.toLocaleString()} COP</strong></p>
+      <p>• Gastos del día: <strong>$${gHoy.toLocaleString()} COP</strong></p>
+      <p>• Esperado en caja: <strong>$${esperadoCOP.toLocaleString()} COP</strong></p>
+      <p>• Total contado (Nequi + COP + USD + VES): <strong>$${totalContadoCOP.toLocaleString()} COP</strong></p>
+      <div class="pt-2 border-t mt-2 text-sm">${estadoCuadre}</div>
+    `;
+  }
+
+  // GANANCIAS Y COMPARATIVA SEMANAL
+  function obtenerCostoVenta(v) {
+    if (Number(v.Costo_Total_COP) > 0) return Number(v.Costo_Total_COP);
+    try {
+      const items = typeof v.Items === 'string' ? JSON.parse(v.Items) : (v.Items || []);
+      return items.reduce((sum, it) => {
+        const prod = state.inventario.find(p => String(p.Codigo) === String(it.Codigo));
+        const costoUnit = Number(it.Costo_COP || (prod ? prod.Costo_COP : 0));
+        return sum + (costoUnit * Number(it.Cantidad || 1));
+      }, 0);
+    } catch { return 0; }
+  }
+
+  function calcularMetricasRango(fechaInicio, fechaFin) {
+    const ini = fechaInicio.toISOString().split('T')[0];
+    const fin = fechaFin.toISOString().split('T')[0];
+
+    const ventasRango = state.ventas.filter(v => {
+      const f = String(v.Fecha).slice(0,10);
+      return f >= ini && f <= fin;
+    });
+    const gastosRango = state.gastos.filter(g => {
+      const f = String(g.Fecha).slice(0,10);
+      return f >= ini && f <= fin;
+    });
+    const mermasRango = state.mermas.filter(m => {
+      const f = String(m.Fecha).slice(0,10);
+      return f >= ini && f <= fin;
+    });
+
+    const totalVentas = ventasRango.reduce((s, v) => s + Number(v.Total_COP || 0), 0);
+    const totalCostos = ventasRango.reduce((s, v) => s + obtenerCostoVenta(v), 0);
+    const totalGastos = gastosRango.reduce((s, g) => s + Number(g.Monto_COP || 0), 0);
+    const totalMermas = mermasRango.reduce((s, m) => s + Number(m.Costo_Total_COP || 0), 0);
+    const gananciaNeta = totalVentas - totalCostos - totalGastos - totalMermas;
+
+    return { totalVentas, totalCostos, totalGastosMermas: totalGastos + totalMermas, gananciaNeta };
+  }
+
+  function calcularGanancias(periodo) {
+    document.querySelectorAll('.fg-btn').forEach(b => b.className = 'fg-btn bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold');
+    document.getElementById(`fg-${periodo}`).className = 'fg-btn bg-royal text-white px-3 py-1.5 rounded-xl text-xs font-bold';
+
+    const hoy = new Date();
+    const inicio = new Date();
+    const dias = { diario: 0, semanal: 6, quincenal: 14, mensual: 29, trimestral: 89 }[periodo] || 0;
+    inicio.setDate(hoy.getDate() - dias);
+
+    const m = calcularMetricasRango(inicio, hoy);
+    document.getElementById('ganVentas').textContent = `$${m.totalVentas.toLocaleString()}`;
+    document.getElementById('ganCostos').textContent = `$${m.totalCostos.toLocaleString()}`;
+    document.getElementById('ganGastosMermas').textContent = `$${m.totalGastosMermas.toLocaleString()}`;
+    document.getElementById('ganNeta').textContent = `$${m.gananciaNeta.toLocaleString()}`;
+
+    // Comparativa: Últimos 7 días vs 7 días anteriores
+    const semActualIni = new Date(); semActualIni.setDate(hoy.getDate() - 6);
+    const semAntFin = new Date(); semAntFin.setDate(hoy.getDate() - 7);
+    const semAntIni = new Date(); semAntIni.setDate(hoy.getDate() - 13);
+
+    const actual = calcularMetricasRango(semActualIni, hoy).gananciaNeta;
+    const anterior = calcularMetricasRango(semAntIni, semAntFin).gananciaNeta;
+
+    document.getElementById('compSemActual').textContent = `$${actual.toLocaleString()} COP`;
+    document.getElementById('compSemAnterior').textContent = `$${anterior.toLocaleString()} COP`;
+
+    let varTexto = 'Sin datos previos';
+    if (anterior !== 0) {
+      const pct = (((actual - anterior) / Math.abs(anterior)) * 100).toFixed(1);
+      varTexto = pct >= 0 ? `▲ +${pct}% vs. semana pasada` : `▼ ${pct}% vs. semana pasada`;
+    } else if (actual > 0) {
+      varTexto = '▲ +100% (Nueva semana)';
+    }
+    document.getElementById('compVariacion').textContent = varTexto;
   }
 
   // USUARIOS Y TASAS
