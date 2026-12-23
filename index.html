@@ -64,6 +64,7 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button onclick="refrescarApp()" class="bg-brandOrange hover:bg-brandOrangeHover text-white px-3 py-1.5 rounded-full text-xs font-bold shadow">🔄 Refrescar</button>
         <button id="syncBtn" onclick="sincronizarTodo()" class="flex items-center gap-1.5 bg-royalDark px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-700">
           <span id="netDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
           <span id="netText">Online</span>
@@ -101,7 +102,14 @@
     <!-- 1. MÓDULO POS -->
     <section id="sec-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-3">
-        <input id="buscarProd" oninput="renderProductosPOS()" type="text" placeholder="🔍 Buscar producto o código..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-royal" />
+        <!-- BUSCADOR + SELECTOR CUADRO / LISTA -->
+        <div class="flex items-center gap-2">
+          <input id="buscarProd" oninput="renderProductosPOS()" type="text" placeholder="🔍 Buscar producto o código..." class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-royal" />
+          <div class="flex bg-white border border-slate-300 rounded-xl p-1 shadow-sm shrink-0">
+            <button id="btnVistaCuadro" onclick="cambiarVistaPOS('cuadro')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-royal text-white transition" title="Vista en cuadros">⊞ Cuadros</button>
+            <button id="btnVistaLista" onclick="cambiarVistaPOS('lista')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition" title="Vista en lista">☰ Lista</button>
+          </div>
+        </div>
         <div id="catBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
         <div id="gridProductos" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
       </div>
@@ -162,6 +170,22 @@
         </div>
       </div>
 
+      <!-- TOTALES DEL INVENTARIO -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500">Total Unidades en Stock</span>
+          <p id="invTotalUnidades" class="text-xl font-black text-royal mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm admin-only">
+          <span class="text-xs text-slate-500">Costo Total del Inventario</span>
+          <p id="invTotalCosto" class="text-xl font-black text-slate-700 mt-1">$0</p>
+        </div>
+        <div class="bg-orange-50 p-4 rounded-2xl border border-orange-200 shadow-sm">
+          <span class="text-xs font-bold text-orange-800">Valor Total Venta (Detal)</span>
+          <p id="invTotalVenta" class="text-xl font-black text-brandOrange mt-1">$0</p>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead class="bg-royal text-white">
@@ -183,7 +207,6 @@
 
     <!-- 3. MÓDULO GASTOS, DEVOLUCIONES Y MERMAS/OBSEQUIOS -->
     <section id="sec-gastos" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
-      <!-- GASTOS -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
         <h2 class="font-black text-royal text-base">💸 Gasto de Caja</h2>
         <input id="gastoConcepto" type="text" placeholder="Concepto (ej: Hielo, bolsas)" class="w-full border rounded-xl px-3 py-2 text-sm" />
@@ -198,7 +221,6 @@
         <button onclick="registrarGasto()" class="w-full bg-royal text-white font-bold py-2.5 rounded-xl text-sm">Guardar Gasto</button>
       </div>
 
-      <!-- MERMAS / OBSEQUIOS / CONSUMO -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
         <h2 class="font-black text-red-600 text-base">🎁 Mermas, Dañados y Regalos</h2>
         <select id="mermaTipo" class="w-full border rounded-xl px-3 py-2 text-sm">
@@ -214,7 +236,6 @@
         <button onclick="registrarMerma()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm">Descontar Inventario</button>
       </div>
 
-      <!-- DEVOLUCIONES -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
         <h2 class="font-black text-brandOrange text-base">↩️ Devolución de Cliente</h2>
         <select id="devProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
@@ -275,7 +296,6 @@
         </div>
       </div>
 
-      <!-- TARJETAS MÉTRICAS -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <span class="text-xs text-slate-500">Ventas Brutas</span>
@@ -295,7 +315,6 @@
         </div>
       </div>
 
-      <!-- COMPARATIVA SEMANA ACTUAL VS SEMANA ANTERIOR -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <h3 class="font-black text-royal text-sm mb-3">📈 Comparativa: Esta Semana vs. Semana Anterior</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -334,17 +353,14 @@
   </main>
 </div>
 
-<!-- MODAL PRODUCTO (CREAR / EDITAR) -->
+<!-- MODAL PRODUCTO (CREAR / EDITAR CON CATEGORÍA LIBRE) -->
 <div id="modalProducto" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
     <h3 id="modalProdTitle" class="font-black text-royal text-lg">Producto</h3>
     <div class="grid grid-cols-2 gap-2 text-sm">
       <input id="pCodigo" type="text" placeholder="Código" class="border rounded-xl px-3 py-2" />
-      <select id="pCategoria" class="border rounded-xl px-3 py-2">
-        <option>Solera</option><option>Light</option><option>Caroreña</option>
-        <option>Pepsi</option><option>Golden</option><option>Maltín Polar</option>
-        <option>Vino</option><option>Ron</option><option>Whisky</option><option>Otros</option>
-      </select>
+      <input id="pCategoria" list="listaCategorias" type="text" placeholder="Categoría (elige o escribe)" class="border rounded-xl px-3 py-2" />
+      <datalist id="listaCategorias"></datalist>
     </div>
     <input id="pNombre" type="text" placeholder="Nombre del producto" class="w-full border rounded-xl px-3 py-2 text-sm" />
     <div class="grid grid-cols-3 gap-2 text-xs">
@@ -443,10 +459,18 @@
     user: null,
     carrito: [],
     catActiva: 'Todas',
-    tipoVenta: 'Detal'
+    tipoVenta: 'Detal',
+    vistaPOS: localStorage.getItem('pf_vista_pos') || 'cuadro'
   };
 
-  const CATEGORIAS = ['Todas','Solera','Light','Caroreña','Pepsi','Golden','Maltín Polar','Vino','Ron','Whisky','Otros'];
+  function obtenerCategoriasDinamicas() {
+    const unicas = new Set();
+    state.inventario.forEach(p => {
+      const cat = String(p.Categoria || '').trim();
+      if (cat) unicas.add(cat);
+    });
+    return Array.from(unicas).sort((a, b) => a.localeCompare(b));
+  }
 
   function saveLocal() {
     localStorage.setItem('pf_inv', JSON.stringify(state.inventario));
@@ -457,6 +481,15 @@
     localStorage.setItem('pf_queue', JSON.stringify(state.offlineQueue));
     localStorage.setItem('pf_tasas', JSON.stringify(state.tasas));
     actualizarBadgeOffline();
+  }
+
+  async function refrescarApp() {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    await sincronizarTodo();
+    location.reload();
   }
 
   window.addEventListener('load', () => {
@@ -556,6 +589,7 @@
   function renderTodo() {
     document.getElementById('lblTasaUSD').textContent = Number(state.tasas.USD).toLocaleString();
     document.getElementById('lblTasaVES').textContent = Number(state.tasas.VES).toLocaleString();
+    actualizarBotonesVista();
     renderCategorias();
     renderProductosPOS();
     renderCarrito();
@@ -564,7 +598,19 @@
     renderUsuarios();
   }
 
-  // POS & DETAL / POR MAYOR
+  function cambiarVistaPOS(vista) {
+    state.vistaPOS = vista;
+    localStorage.setItem('pf_vista_pos', vista);
+    actualizarBotonesVista();
+    renderProductosPOS();
+  }
+
+  function actualizarBotonesVista() {
+    const esCuadro = state.vistaPOS === 'cuadro';
+    document.getElementById('btnVistaCuadro').className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${esCuadro ? 'bg-royal text-white' : 'text-slate-600'}`;
+    document.getElementById('btnVistaLista').className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${!esCuadro ? 'bg-royal text-white' : 'text-slate-600'}`;
+  }
+
   function cambiarTipoVenta(tipo) {
     state.tipoVenta = tipo;
     document.getElementById('btnTipoDetal').className = tipo === 'Detal' ? 'bg-royal text-white py-1.5 rounded-lg transition' : 'text-slate-600 py-1.5 rounded-lg transition';
@@ -581,39 +627,73 @@
   }
 
   function renderCategorias() {
-    document.getElementById('catBar').innerHTML = CATEGORIAS.map(c => `
-      <button onclick="state.catActiva='${c}';renderCategorias();renderProductosPOS()"
+    const catsReales = obtenerCategoriasDinamicas();
+    const todas = ['Todas', ...catsReales];
+    if (!todas.includes(state.catActiva)) state.catActiva = 'Todas';
+
+    document.getElementById('catBar').innerHTML = todas.map(c => `
+      <button onclick="state.catActiva='${c.replace(/'/g, "\\'")}';renderCategorias();renderProductosPOS()"
         class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${state.catActiva===c ? 'bg-brandOrange text-white' : 'bg-white text-royal border border-slate-200'}">
         ${c}
       </button>
     `).join('');
+
+    const dl = document.getElementById('listaCategorias');
+    if (dl) dl.innerHTML = catsReales.map(c => `<option value="${c}"></option>`).join('');
   }
 
   function renderProductosPOS() {
     const q = document.getElementById('buscarProd').value.toLowerCase();
     const filtrados = state.inventario.filter(p => {
-      const matchCat = state.catActiva === 'Todas' || p.Categoria === state.catActiva;
+      const matchCat = state.catActiva === 'Todas' || String(p.Categoria || '').trim() === state.catActiva;
       const matchText = String(p.Producto).toLowerCase().includes(q) || String(p.Codigo).toLowerCase().includes(q);
       return matchCat && matchText;
     });
 
-    document.getElementById('gridProductos').innerHTML = filtrados.map(p => {
-      const precioMostrar = state.tipoVenta === 'Mayor' ? Number(p.Precio_Mayor_COP || p.Precio_COP) : Number(p.Precio_COP);
-      return `
-      <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex flex-col justify-between">
-        <div>
-          <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
-            ${p.Imagen_URL ? `<img src="${p.Imagen_URL}" class="h-full w-full object-cover" />` : `<span class="text-2xl">🍺</span>`}
+    const contenedor = document.getElementById('gridProductos');
+
+    if (state.vistaPOS === 'lista') {
+      contenedor.className = 'flex flex-col gap-2';
+      contenedor.innerHTML = filtrados.map(p => {
+        const precioMostrar = state.tipoVenta === 'Mayor' ? Number(p.Precio_Mayor_COP || p.Precio_COP) : Number(p.Precio_COP);
+        return `
+        <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex items-center gap-3">
+          <div class="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center overflow-hidden shrink-0">
+            ${p.Imagen_URL ? `<img src="${p.Imagen_URL}" class="h-full w-full object-cover" />` : `<span class="text-xl">🍺</span>`}
           </div>
-          <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria}</span>
-          <h3 class="font-bold text-xs text-slate-800 line-clamp-2">${p.Producto}</h3>
-        </div>
-        <div class="mt-2 pt-1.5 border-t flex justify-between items-center">
-          <span class="font-black text-royal text-xs">$${precioMostrar.toLocaleString()}</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded ${Number(p.Stock)<=Number(p.Stock_Minimo)?'bg-red-100 text-red-700 font-bold':'bg-slate-100 text-slate-500'}">Stock: ${p.Stock}</span>
-        </div>
-      </div>`;
-    }).join('');
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria || 'Sin categoría'}</span>
+              <span class="text-[10px] text-slate-400 font-mono">#${p.Codigo}</span>
+            </div>
+            <h3 class="font-bold text-xs sm:text-sm text-slate-800 truncate">${p.Producto}</h3>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-black text-royal text-sm">$${precioMostrar.toLocaleString()}</p>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${Number(p.Stock)<=Number(p.Stock_Minimo)?'bg-red-100 text-red-700 font-bold':'bg-slate-100 text-slate-500'}">Stock: ${p.Stock}</span>
+          </div>
+        </div>`;
+      }).join('');
+    } else {
+      contenedor.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5';
+      contenedor.innerHTML = filtrados.map(p => {
+        const precioMostrar = state.tipoVenta === 'Mayor' ? Number(p.Precio_Mayor_COP || p.Precio_COP) : Number(p.Precio_COP);
+        return `
+        <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex flex-col justify-between">
+          <div>
+            <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
+              ${p.Imagen_URL ? `<img src="${p.Imagen_URL}" class="h-full w-full object-cover" />` : `<span class="text-2xl">🍺</span>`}
+            </div>
+            <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria || 'Sin categoría'}</span>
+            <h3 class="font-bold text-xs text-slate-800 line-clamp-2">${p.Producto}</h3>
+          </div>
+          <div class="mt-2 pt-1.5 border-t flex justify-between items-center">
+            <span class="font-black text-royal text-xs">$${precioMostrar.toLocaleString()}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${Number(p.Stock)<=Number(p.Stock_Minimo)?'bg-red-100 text-red-700 font-bold':'bg-slate-100 text-slate-500'}">Stock: ${p.Stock}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
   }
 
   function agregarCarrito(codigo) {
@@ -708,7 +788,6 @@
     procesarVenta(metodo, `${metodo}: $${totCOP.toLocaleString()} COP`);
   }
 
-  // CUENTA DIVIDIDA
   function abrirModalPagoDividido() {
     if (state.carrito.length === 0) return alert('Agrega productos primero');
     const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
@@ -737,14 +816,26 @@
     procesarVenta('Cuenta Dividida', `Nequi:${nequi} | COP:${cop} | USD:${usd} | VES:${ves}`);
   }
 
-  // INVENTARIO
   function renderTablaInventario() {
+    let totalUnid = 0, totalCosto = 0, totalVenta = 0;
+
+    state.inventario.forEach(p => {
+      const stk = Math.max(0, Number(p.Stock) || 0);
+      totalUnid += stk;
+      totalCosto += stk * (Number(p.Costo_COP) || 0);
+      totalVenta += stk * (Number(p.Precio_COP) || 0);
+    });
+
+    document.getElementById('invTotalUnidades').textContent = totalUnid.toLocaleString();
+    document.getElementById('invTotalCosto').textContent = `$${totalCosto.toLocaleString()} COP`;
+    document.getElementById('invTotalVenta').textContent = `$${totalVenta.toLocaleString()} COP`;
+
     document.getElementById('tablaInventario').innerHTML = state.inventario.map(p => `
       <tr>
         <td class="p-2.5">${p.Imagen_URL ? `<img src="${p.Imagen_URL}" class="w-9 h-9 rounded object-cover"/>` : '🍺'}</td>
         <td class="p-2.5 font-mono">${p.Codigo}</td>
         <td class="p-2.5 font-bold">${p.Producto}</td>
-        <td class="p-2.5">${p.Categoria}</td>
+        <td class="p-2.5">${p.Categoria || ''}</td>
         <td class="p-2.5 font-bold text-royal">$${Number(p.Precio_COP).toLocaleString()}</td>
         <td class="p-2.5 font-bold text-brandOrange">$${Number(p.Precio_Mayor_COP || p.Precio_COP).toLocaleString()}</td>
         <td class="p-2.5">${p.Stock}</td>
@@ -756,12 +847,13 @@
   }
 
   function abrirModalProducto(codigo = null) {
+    renderCategorias();
     const p = codigo ? state.inventario.find(x => String(x.Codigo) === String(codigo)) : null;
     document.getElementById('modalProdTitle').textContent = p ? 'Editar Producto' : 'Nuevo Producto';
     document.getElementById('pCodigo').value = p ? p.Codigo : '';
     document.getElementById('pCodigo').disabled = !!p;
     document.getElementById('pNombre').value = p ? p.Producto : '';
-    document.getElementById('pCategoria').value = p ? p.Categoria : 'Solera';
+    document.getElementById('pCategoria').value = p ? (p.Categoria || '') : '';
     document.getElementById('pCosto').value = p ? p.Costo_COP : '';
     document.getElementById('pPrecio').value = p ? p.Precio_COP : '';
     document.getElementById('pPrecioMayor').value = p ? (p.Precio_Mayor_COP || p.Precio_COP) : '';
@@ -794,7 +886,7 @@
     const prod = {
       Codigo: document.getElementById('pCodigo').value.trim(),
       Producto: document.getElementById('pNombre').value.trim(),
-      Categoria: document.getElementById('pCategoria').value,
+      Categoria: document.getElementById('pCategoria').value.trim() || 'General',
       Costo_COP: Number(document.getElementById('pCosto').value) || 0,
       Precio_COP: precioDetal,
       Precio_Mayor_COP: Number(document.getElementById('pPrecioMayor').value) || precioDetal,
@@ -829,7 +921,7 @@
           return {
             Codigo: String(r.Codigo || r.codigo || Date.now()),
             Producto: r.Producto || r.producto || 'Sin nombre',
-            Categoria: r.Categoria || r.categoria || 'Otros',
+            Categoria: String(r.Categoria || r.categoria || 'General').trim(),
             Costo_COP: Number(r.Costo_COP || 0),
             Precio_COP: pDetal,
             Precio_Mayor_COP: Number(r.Precio_Mayor_COP || pDetal),
@@ -849,7 +941,6 @@
     });
   }
 
-  // GASTOS, MERMAS/OBSEQUIOS Y DEVOLUCIONES
   function renderSelectoresSalidas() {
     const opts = state.inventario.map(p => `<option value="${p.Codigo}">${p.Producto} (Stock: ${p.Stock})</option>`).join('');
     document.getElementById('devProducto').innerHTML = opts;
@@ -949,7 +1040,6 @@
     alert('Devolución aplicada y stock actualizado ✔');
   }
 
-  // CIERRE DE CAJA DETALLADO
   function calcularResumenCierre() {
     const hoy = new Date().toISOString().split('T')[0];
     const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
@@ -1010,7 +1100,6 @@
     `;
   }
 
-  // GANANCIAS Y COMPARATIVA SEMANAL
   function obtenerCostoVenta(v) {
     if (Number(v.Costo_Total_COP) > 0) return Number(v.Costo_Total_COP);
     try {
@@ -1064,7 +1153,6 @@
     document.getElementById('ganGastosMermas').textContent = `$${m.totalGastosMermas.toLocaleString()}`;
     document.getElementById('ganNeta').textContent = `$${m.gananciaNeta.toLocaleString()}`;
 
-    // Comparativa: Últimos 7 días vs 7 días anteriores
     const semActualIni = new Date(); semActualIni.setDate(hoy.getDate() - 6);
     const semAntFin = new Date(); semAntFin.setDate(hoy.getDate() - 7);
     const semAntIni = new Date(); semAntIni.setDate(hoy.getDate() - 13);
@@ -1085,7 +1173,6 @@
     document.getElementById('compVariacion').textContent = varTexto;
   }
 
-  // USUARIOS Y TASAS
   function renderUsuarios() {
     document.getElementById('listaUsuarios').innerHTML = state.usuarios.map(u => `
       <div class="py-2 flex justify-between">
