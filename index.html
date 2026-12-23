@@ -194,8 +194,10 @@
               <th class="p-3">Código</th>
               <th class="p-3">Producto</th>
               <th class="p-3">Categoría</th>
+              <th class="p-3">Costo COP</th>
               <th class="p-3">Detal COP</th>
               <th class="p-3">Mayor COP</th>
+              <th class="p-3">Ganancia %</th>
               <th class="p-3">Stock</th>
               <th class="p-3 admin-only">Acción</th>
             </tr>
@@ -353,7 +355,7 @@
   </main>
 </div>
 
-<!-- MODAL PRODUCTO (CREAR / EDITAR CON CATEGORÍA LIBRE) -->
+<!-- MODAL PRODUCTO (CREAR / EDITAR CON CATEGORÍA LIBRE Y % COSTO) -->
 <div id="modalProducto" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
     <h3 id="modalProdTitle" class="font-black text-royal text-lg">Producto</h3>
@@ -363,18 +365,22 @@
       <datalist id="listaCategorias"></datalist>
     </div>
     <input id="pNombre" type="text" placeholder="Nombre del producto" class="w-full border rounded-xl px-3 py-2 text-sm" />
-    <div class="grid grid-cols-3 gap-2 text-xs">
+    <div class="grid grid-cols-2 gap-2 text-xs">
       <div>
-        <label class="font-bold text-slate-500">Costo COP</label>
-        <input id="pCosto" type="number" placeholder="0" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
-      </div>
-      <div>
-        <label class="font-bold text-royal">Detal COP</label>
-        <input id="pPrecio" type="number" placeholder="0" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
+        <label class="font-bold text-royal">Detal COP (Venta)</label>
+        <input id="pPrecio" oninput="calcularCostoDesdePorcentaje()" type="number" placeholder="40000" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
       </div>
       <div>
         <label class="font-bold text-brandOrange">Mayor COP</label>
         <input id="pPrecioMayor" type="number" placeholder="0" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
+      </div>
+      <div>
+        <label class="font-bold text-emerald-700">% Ganancia (auto-costo)</label>
+        <input id="pPorcentaje" oninput="calcularCostoDesdePorcentaje()" type="number" step="0.1" placeholder="Ej: 25" class="w-full border border-emerald-300 bg-emerald-50 rounded-xl px-2.5 py-2 mt-0.5" />
+      </div>
+      <div>
+        <label class="font-bold text-slate-600">Costo COP</label>
+        <input id="pCosto" oninput="calcularPorcentajeDesdeCosto()" type="number" placeholder="30000" class="w-full border rounded-xl px-2.5 py-2 mt-0.5" />
       </div>
     </div>
     <div class="grid grid-cols-2 gap-2 text-sm">
@@ -471,6 +477,30 @@
       return `https://lh3.googleusercontent.com/d/${match[1]}`;
     }
     return url;
+  }
+
+  function calcularPorcentajeGanancia(precio, costo) {
+    const p = Number(precio) || 0;
+    const c = Number(costo) || 0;
+    if (p <= 0) return 0;
+    return Math.round(((p - c) / p) * 1000) / 10;
+  }
+
+  function calcularCostoDesdePorcentaje() {
+    const precio = Number(document.getElementById('pPrecio').value) || 0;
+    const pct = document.getElementById('pPorcentaje').value;
+    if (precio > 0 && pct !== '') {
+      const costo = Math.round(precio * (1 - (Number(pct) / 100)));
+      document.getElementById('pCosto').value = Math.max(0, costo);
+    }
+  }
+
+  function calcularPorcentajeDesdeCosto() {
+    const precio = Number(document.getElementById('pPrecio').value) || 0;
+    const costo = Number(document.getElementById('pCosto').value) || 0;
+    if (precio > 0) {
+      document.getElementById('pPorcentaje').value = calcularPorcentajeGanancia(precio, costo);
+    }
   }
 
   function obtenerCategoriasDinamicas() {
@@ -666,6 +696,7 @@
       contenedor.className = 'flex flex-col gap-2';
       contenedor.innerHTML = filtrados.map(p => {
         const precioMostrar = state.tipoVenta === 'Mayor' ? Number(p.Precio_Mayor_COP || p.Precio_COP) : Number(p.Precio_COP);
+        const pct = calcularPorcentajeGanancia(precioMostrar, p.Costo_COP);
         const imgUrl = arreglarUrlImagen(p.Imagen_URL);
         return `
         <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex items-center gap-3">
@@ -676,6 +707,7 @@
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria || 'Sin categoría'}</span>
               <span class="text-[10px] text-slate-400 font-mono">#${p.Codigo}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${pct}%</span>
             </div>
             <h3 class="font-bold text-xs sm:text-sm text-slate-800 truncate">${p.Producto}</h3>
           </div>
@@ -689,12 +721,14 @@
       contenedor.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5';
       contenedor.innerHTML = filtrados.map(p => {
         const precioMostrar = state.tipoVenta === 'Mayor' ? Number(p.Precio_Mayor_COP || p.Precio_COP) : Number(p.Precio_COP);
+        const pct = calcularPorcentajeGanancia(precioMostrar, p.Costo_COP);
         const imgUrl = arreglarUrlImagen(p.Imagen_URL);
         return `
         <div onclick="agregarCarrito('${p.Codigo}')" class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm hover:border-brandOrange cursor-pointer flex flex-col justify-between">
           <div>
-            <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
+            <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden relative">
               ${imgUrl ? `<img src="${imgUrl}" class="h-full w-full object-cover" onerror="this.outerHTML='<span class=text-2xl>🍺</span>'" />` : `<span class="text-2xl">🍺</span>`}
+              <span class="absolute top-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold shadow">+${pct}%</span>
             </div>
             <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria || 'Sin categoría'}</span>
             <h3 class="font-bold text-xs text-slate-800 line-clamp-2">${p.Producto}</h3>
@@ -844,14 +878,17 @@
 
     document.getElementById('tablaInventario').innerHTML = state.inventario.map(p => {
       const imgUrl = arreglarUrlImagen(p.Imagen_URL);
+      const pct = calcularPorcentajeGanancia(p.Precio_COP, p.Costo_COP);
       return `
       <tr>
         <td class="p-2.5">${imgUrl ? `<img src="${imgUrl}" class="w-9 h-9 rounded object-cover" onerror="this.outerHTML='🍺'" />` : '🍺'}</td>
         <td class="p-2.5 font-mono">${p.Codigo}</td>
         <td class="p-2.5 font-bold">${p.Producto}</td>
         <td class="p-2.5">${p.Categoria || ''}</td>
+        <td class="p-2.5 text-slate-600">$${Number(p.Costo_COP || 0).toLocaleString()}</td>
         <td class="p-2.5 font-bold text-royal">$${Number(p.Precio_COP).toLocaleString()}</td>
         <td class="p-2.5 font-bold text-brandOrange">$${Number(p.Precio_Mayor_COP || p.Precio_COP).toLocaleString()}</td>
+        <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${pct}%</span></td>
         <td class="p-2.5">${p.Stock}</td>
         <td class="p-2.5 admin-only">
           <button onclick="abrirModalProducto('${p.Codigo}')" class="bg-blue-100 text-royal px-2 py-1 rounded font-bold">Editar</button>
@@ -872,6 +909,7 @@
     document.getElementById('pCosto').value = p ? p.Costo_COP : '';
     document.getElementById('pPrecio').value = p ? p.Precio_COP : '';
     document.getElementById('pPrecioMayor').value = p ? (p.Precio_Mayor_COP || p.Precio_COP) : '';
+    document.getElementById('pPorcentaje').value = p ? calcularPorcentajeGanancia(p.Precio_COP, p.Costo_COP) : '';
     document.getElementById('pStock').value = p ? p.Stock : '';
     document.getElementById('pMinimo').value = p ? p.Stock_Minimo : 5;
     document.getElementById('pImgUrl').value = p ? (p.Imagen_URL || '') : '';
