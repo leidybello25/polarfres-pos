@@ -78,7 +78,7 @@
     <div class="max-w-7xl mx-auto mt-2 pt-2 border-t border-blue-800 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-3">
         <span>1 USD = <strong id="lblTasaUSD">4,000</strong> COP</span>
-        <span>1 VES = <strong id="lblTasaVES">80</strong> COP</span>
+        <span>Factor VES (×): <strong id="lblTasaVES">0.3</strong></span>
       </div>
       <button onclick="abrirModalTasas()" class="text-brandOrange font-bold underline">Cambiar Tasas</button>
     </div>
@@ -194,10 +194,10 @@
               <th class="p-3">Código</th>
               <th class="p-3">Producto</th>
               <th class="p-3">Categoría</th>
-              <th class="p-3">Costo COP</th>
+              <th class="p-3 admin-only">Costo COP</th>
               <th class="p-3">Detal COP</th>
               <th class="p-3">Mayor COP</th>
-              <th class="p-3">Ganancia %</th>
+              <th class="p-3 admin-only">Ganancia %</th>
               <th class="p-3">Stock</th>
               <th class="p-3 admin-only">Acción</th>
             </tr>
@@ -440,11 +440,11 @@
     <h3 class="font-black text-royal text-base">Tasas de Cambio</h3>
     <div>
       <label class="text-xs font-bold">1 Dólar (USD) en Pesos (COP)</label>
-      <input id="inpTasaUSD" type="number" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
+      <input id="inpTasaUSD" type="number" step="0.01" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
     </div>
     <div>
-      <label class="text-xs font-bold">1 Bolívar (VES) en Pesos (COP)</label>
-      <input id="inpTasaVES" type="number" step="0.01" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
+      <label class="text-xs font-bold">Factor Bolívares (COP × Tasa = VES)</label>
+      <input id="inpTasaVES" type="number" step="0.0001" placeholder="Ej: 0.3" class="w-full border rounded-xl px-3 py-2 text-sm mt-1" />
     </div>
     <div class="flex gap-2">
       <button onclick="cerrarModal('modalTasas')" class="flex-1 bg-slate-200 py-2 rounded-xl text-xs font-bold">Cancelar</button>
@@ -461,7 +461,7 @@
     mermas: JSON.parse(localStorage.getItem('pf_mer') || '[]'),
     usuarios: JSON.parse(localStorage.getItem('pf_usu') || '[{"Usuario":"admin","PIN":"1234","Rol":"admin","Nombre":"Dueña Polarfres"}]'),
     offlineQueue: JSON.parse(localStorage.getItem('pf_queue') || '[]'),
-    tasas: JSON.parse(localStorage.getItem('pf_tasas') || '{"USD":4000,"VES":80}'),
+    tasas: JSON.parse(localStorage.getItem('pf_tasas') || '{"USD":4000,"VES":0.3}'),
     user: null,
     carrito: [],
     catActiva: 'Todas',
@@ -628,7 +628,7 @@
 
   function renderTodo() {
     document.getElementById('lblTasaUSD').textContent = Number(state.tasas.USD).toLocaleString();
-    document.getElementById('lblTasaVES').textContent = Number(state.tasas.VES).toLocaleString();
+    document.getElementById('lblTasaVES').textContent = Number(state.tasas.VES);
     actualizarBotonesVista();
     renderCategorias();
     renderProductosPOS();
@@ -684,6 +684,7 @@
 
   function renderProductosPOS() {
     const q = document.getElementById('buscarProd').value.toLowerCase();
+    const esAdmin = state.user && state.user.Rol === 'admin';
     const filtrados = state.inventario.filter(p => {
       const matchCat = state.catActiva === 'Todas' || String(p.Categoria || '').trim() === state.catActiva;
       const matchText = String(p.Producto).toLowerCase().includes(q) || String(p.Codigo).toLowerCase().includes(q);
@@ -707,7 +708,7 @@
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria || 'Sin categoría'}</span>
               <span class="text-[10px] text-slate-400 font-mono">#${p.Codigo}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${pct}%</span>
+              ${esAdmin ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${pct}%</span>` : ''}
             </div>
             <h3 class="font-bold text-xs sm:text-sm text-slate-800 truncate">${p.Producto}</h3>
           </div>
@@ -728,7 +729,7 @@
           <div>
             <div class="h-20 bg-slate-100 rounded-lg mb-2 flex items-center justify-center overflow-hidden relative">
               ${imgUrl ? `<img src="${imgUrl}" class="h-full w-full object-cover" onerror="this.outerHTML='<span class=text-2xl>🍺</span>'" />` : `<span class="text-2xl">🍺</span>`}
-              <span class="absolute top-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold shadow">+${pct}%</span>
+              ${esAdmin ? `<span class="absolute top-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold shadow">+${pct}%</span>` : ''}
             </div>
             <span class="text-[10px] font-bold text-brandOrange uppercase">${p.Categoria || 'Sin categoría'}</span>
             <h3 class="font-bold text-xs text-slate-800 line-clamp-2">${p.Producto}</h3>
@@ -786,7 +787,7 @@
     const totCOP = state.carrito.reduce((s, i) => s + (i.Precio_COP * i.Cantidad), 0);
     document.getElementById('totalCOP').textContent = `$${totCOP.toLocaleString()}`;
     document.getElementById('totalUSD').textContent = `$${(totCOP / state.tasas.USD).toFixed(2)} USD`;
-    document.getElementById('totalVES').textContent = `${(totCOP / state.tasas.VES).toFixed(2)} VES`;
+    document.getElementById('totalVES').textContent = `${(totCOP * state.tasas.VES).toFixed(2)} VES`;
   }
 
   async function procesarVenta(metodo, detalle) {
@@ -802,7 +803,7 @@
       Items: [...state.carrito],
       Total_COP: totCOP,
       Total_USD: Number((totCOP / state.tasas.USD).toFixed(2)),
-      Total_VES: Number((totCOP / state.tasas.VES).toFixed(2)),
+      Total_VES: Number((totCOP * state.tasas.VES).toFixed(2)),
       Metodo_Pago: metodo,
       Detalle_Pago: detalle,
       Estado: navigator.onLine ? 'Completada' : 'Offline',
@@ -848,8 +849,8 @@
     const nequi = Number(document.getElementById('payNequi').value) || 0;
     const cop = Number(document.getElementById('payCOP').value) || 0;
     const usd = (Number(document.getElementById('payUSD').value) || 0) * state.tasas.USD;
-    const ves = (Number(document.getElementById('payVES').value) || 0) * state.tasas.VES;
-    const diff = totCOP - (nequi + cop + usd + ves);
+    const ves = (Number(document.getElementById('payVES').value) || 0) / state.tasas.VES;
+    const diff = Math.round(totCOP - (nequi + cop + usd + ves));
     document.getElementById('divRestante').textContent = diff > 0 ? `Faltan $${diff.toLocaleString()}` : `Vuelto: $${Math.abs(diff).toLocaleString()}`;
   }
 
@@ -863,6 +864,7 @@
   }
 
   function renderTablaInventario() {
+    const esAdmin = state.user && state.user.Rol === 'admin';
     let totalUnid = 0, totalCosto = 0, totalVenta = 0;
 
     state.inventario.forEach(p => {
@@ -885,16 +887,13 @@
         <td class="p-2.5 font-mono">${p.Codigo}</td>
         <td class="p-2.5 font-bold">${p.Producto}</td>
         <td class="p-2.5">${p.Categoria || ''}</td>
-        <td class="p-2.5 text-slate-600">$${Number(p.Costo_COP || 0).toLocaleString()}</td>
+        ${esAdmin ? `<td class="p-2.5 text-slate-600">$${Number(p.Costo_COP || 0).toLocaleString()}</td>` : ''}
         <td class="p-2.5 font-bold text-royal">$${Number(p.Precio_COP).toLocaleString()}</td>
         <td class="p-2.5 font-bold text-brandOrange">$${Number(p.Precio_Mayor_COP || p.Precio_COP).toLocaleString()}</td>
-        <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${pct}%</span></td>
+        ${esAdmin ? `<td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">+${pct}%</span></td>` : ''}
         <td class="p-2.5">${p.Stock}</td>
-        <td class="p-2.5 admin-only">
-          <button onclick="abrirModalProducto('${p.Codigo}')" class="bg-blue-100 text-royal px-2 py-1 rounded font-bold">Editar</button>
-        </td>
-      </tr>
-    `;
+        ${esAdmin ? `<td class="p-2.5"><button onclick="abrirModalProducto('${p.Codigo}')" class="bg-blue-100 text-royal px-2 py-1 rounded font-bold">Editar</button></td>` : ''}
+      </tr>`;
     }).join('');
   }
 
@@ -1008,14 +1007,14 @@
 
     let montoCOP = monto;
     if (moneda === 'USD') montoCOP = monto * state.tasas.USD;
-    if (moneda === 'VES') montoCOP = monto * state.tasas.VES;
+    if (moneda === 'VES') montoCOP = monto / state.tasas.VES;
 
     const gasto = {
       ID_Gasto: 'G-' + Date.now(),
       Fecha: new Date().toISOString().split('T')[0],
       Usuario: state.user.Usuario,
       Concepto: concepto,
-      Monto_COP: montoCOP,
+      Monto_COP: Math.round(montoCOP),
       Moneda_Original: moneda,
       Monto_Original: monto
     };
@@ -1111,7 +1110,7 @@
     const usd = Number(document.getElementById('inpCierreUSD').value) || 0;
     const ves = Number(document.getElementById('inpCierreVES').value) || 0;
 
-    const totalContadoCOP = nequi + cop + (usd * state.tasas.USD) + (ves * state.tasas.VES);
+    const totalContadoCOP = Math.round(nequi + cop + (usd * state.tasas.USD) + (ves / state.tasas.VES));
     const esperadoCOP = vHoy - gHoy;
     const diferencia = totalContadoCOP - esperadoCOP;
 
@@ -1258,11 +1257,23 @@
   }
 
   function guardarTasas() {
-    state.tasas.USD = Number(document.getElementById('inpTasaUSD').value) || 4000;
-    state.tasas.VES = Number(document.getElementById('inpTasaVES').value) || 80;
+    const parseVal = (id, def) => {
+      const raw = String(document.getElementById(id).value || '').trim().replace(',', '.');
+      const num = parseFloat(raw);
+      return (!isNaN(num) && num > 0) ? num : def;
+    };
+    state.tasas.USD = parseVal('inpTasaUSD', 4000);
+    state.tasas.VES = parseVal('inpTasaVES', 0.3);
     saveLocal();
+    if (navigator.onLine) {
+      fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'saveTasas', data: state.tasas })
+      }).catch(() => {});
+    }
     cerrarModal('modalTasas');
     renderTodo();
+    alert(`Tasas guardadas ✔\n1 USD = ${state.tasas.USD} COP\nFactor VES (×) = ${state.tasas.VES}`);
   }
 
   function cerrarModal(id) { document.getElementById(id).classList.replace('flex','hidden'); }
