@@ -26,6 +26,7 @@
     body { font-family: system-ui, -apple-system, sans-serif; background-color: #F4F6FA; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   </style>
 </head>
 <body class="text-slate-800 select-none">
@@ -97,11 +98,11 @@
   </nav>
 
   <!-- CONTENIDO -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 md:p-5">
 
     <!-- 1. MÓDULO POS -->
-    <section id="sec-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div class="lg:col-span-2 space-y-3">
+    <section id="sec-pos" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 xl:col-span-8 space-y-3">
         <!-- BUSCADOR + SELECTOR CUADRO / LISTA -->
         <div class="flex items-center gap-2">
           <input id="buscarProd" oninput="renderProductosPOS()" type="text" placeholder="🔍 Buscar producto o código..." class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:border-royal" />
@@ -114,27 +115,27 @@
         <div id="gridProductos" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
       </div>
 
-      <!-- CARRITO / CUENTA ACTUAL -->
-      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col h-fit sticky top-36">
+      <!-- CARRITO / CUENTA ACTUAL (MÁS AMPLIO) -->
+      <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col h-fit sticky top-36">
         <div class="flex justify-between items-center border-b pb-2 mb-2">
-          <h2 class="font-black text-royal text-base">Cuenta Actual</h2>
+          <h2 class="font-black text-royal text-lg">Cuenta Actual</h2>
           <button onclick="vaciarCarrito()" class="text-xs text-red-500 font-semibold">Limpiar</button>
         </div>
 
         <!-- SELECTOR DETAL VS POR MAYOR -->
         <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-3 text-xs font-bold">
-          <button id="btnTipoDetal" onclick="cambiarTipoVenta('Detal')" class="bg-royal text-white py-1.5 rounded-lg transition">🏷️ Detal</button>
-          <button id="btnTipoMayor" onclick="cambiarTipoVenta('Mayor')" class="text-slate-600 py-1.5 rounded-lg transition">📦 Por Mayor</button>
+          <button id="btnTipoDetal" onclick="cambiarTipoVenta('Detal')" class="bg-royal text-white py-2 rounded-lg transition">🏷️ Detal</button>
+          <button id="btnTipoMayor" onclick="cambiarTipoVenta('Mayor')" class="text-slate-600 py-2 rounded-lg transition">📦 Por Mayor</button>
         </div>
 
-        <div id="listaCarrito" class="space-y-2 max-h-60 overflow-y-auto mb-3 text-sm">
-          <p class="text-slate-400 text-center py-6 text-xs">Agrega productos para facturar</p>
+        <div id="listaCarrito" class="space-y-2 max-h-[420px] min-h-[160px] overflow-y-auto mb-3 text-sm pr-1">
+          <p class="text-slate-400 text-center py-10 text-xs">Agrega productos para facturar</p>
         </div>
 
         <div class="bg-blue-50 rounded-xl p-3 space-y-1 border border-blue-100 mb-3">
           <div class="flex justify-between items-center">
             <span class="text-xs font-bold text-royal">TOTAL PESOS (COP):</span>
-            <span id="totalCOP" class="text-lg font-black text-royal">$0</span>
+            <span id="totalCOP" class="text-xl font-black text-royal">$0</span>
           </div>
           <div class="flex justify-between text-xs text-slate-600">
             <span>Equivalente Dólares:</span>
@@ -653,8 +654,8 @@
 
   function cambiarTipoVenta(tipo) {
     state.tipoVenta = tipo;
-    document.getElementById('btnTipoDetal').className = tipo === 'Detal' ? 'bg-royal text-white py-1.5 rounded-lg transition' : 'text-slate-600 py-1.5 rounded-lg transition';
-    document.getElementById('btnTipoMayor').className = tipo === 'Mayor' ? 'bg-brandOrange text-white py-1.5 rounded-lg transition' : 'text-slate-600 py-1.5 rounded-lg transition';
+    document.getElementById('btnTipoDetal').className = tipo === 'Detal' ? 'bg-royal text-white py-2 rounded-lg transition' : 'text-slate-600 py-2 rounded-lg transition';
+    document.getElementById('btnTipoMayor').className = tipo === 'Mayor' ? 'bg-brandOrange text-white py-2 rounded-lg transition' : 'text-slate-600 py-2 rounded-lg transition';
 
     state.carrito.forEach(item => {
       const prod = state.inventario.find(p => String(p.Codigo) === String(item.Codigo));
@@ -763,23 +764,33 @@
     renderCarrito();
   }
 
+  function actualizarCantidadManual(i, valor) {
+    const num = parseInt(valor, 10);
+    if (isNaN(num) || num <= 0) {
+      state.carrito.splice(i, 1);
+    } else {
+      state.carrito[i].Cantidad = num;
+    }
+    renderCarrito();
+  }
+
   function vaciarCarrito() { state.carrito = []; renderCarrito(); }
 
   function renderCarrito() {
     const box = document.getElementById('listaCarrito');
     if (state.carrito.length === 0) {
-      box.innerHTML = '<p class="text-slate-400 text-center py-6 text-xs">Agrega productos para facturar</p>';
+      box.innerHTML = '<p class="text-slate-400 text-center py-10 text-xs">Agrega productos para facturar</p>';
     } else {
       box.innerHTML = state.carrito.map((item, i) => `
-        <div class="flex justify-between items-center bg-slate-50 p-2 rounded-lg">
-          <div class="flex-1">
-            <p class="font-bold text-xs">${item.Producto}</p>
-            <p class="text-[11px] text-slate-500">$${item.Precio_COP.toLocaleString()} x ${item.Cantidad}</p>
+        <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-xl border border-slate-100 gap-2">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-xs truncate">${item.Producto}</p>
+            <p class="text-[11px] text-slate-500">$${item.Precio_COP.toLocaleString()} × ${item.Cantidad} = <strong class="text-royal">$${(item.Precio_COP * item.Cantidad).toLocaleString()}</strong></p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="state.carrito[${i}].Cantidad--; if(state.carrito[${i}].Cantidad<=0) state.carrito.splice(${i},1); renderCarrito();" class="w-6 h-6 bg-slate-200 rounded font-bold">-</button>
-            <span class="text-xs font-bold w-4 text-center">${item.Cantidad}</span>
-            <button onclick="state.carrito[${i}].Cantidad++; renderCarrito();" class="w-6 h-6 bg-royal text-white rounded font-bold">+</button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="state.carrito[${i}].Cantidad--; if(state.carrito[${i}].Cantidad<=0) state.carrito.splice(${i},1); renderCarrito();" class="w-7 h-7 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">-</button>
+            <input type="number" min="1" value="${item.Cantidad}" onchange="actualizarCantidadManual(${i}, this.value)" onfocus="this.select()" class="w-14 h-7 text-center border border-slate-300 rounded-lg text-xs font-bold bg-white focus:outline-none focus:border-royal" />
+            <button onclick="state.carrito[${i}].Cantidad++; renderCarrito();" class="w-7 h-7 bg-royal hover:bg-royalDark text-white rounded-lg font-bold text-sm">+</button>
           </div>
         </div>
       `).join('');
