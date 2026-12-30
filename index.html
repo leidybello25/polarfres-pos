@@ -257,44 +257,64 @@
     </section>
 
     <!-- 3. MÓDULO GASTOS, DEVOLUCIONES Y MERMAS/OBSEQUIOS -->
-    <section id="sec-gastos" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
-        <h2 class="font-black text-royal text-base">💸 Gasto de Caja</h2>
-        <input id="gastoConcepto" type="text" placeholder="Concepto (ej: Hielo, bolsas)" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        <div class="grid grid-cols-2 gap-2">
-          <select id="gastoMoneda" class="border rounded-xl px-3 py-2 text-sm">
-            <option value="COP">Pesos (COP)</option>
-            <option value="USD">Dólares (USD)</option>
-            <option value="VES">Bolívares (VES)</option>
+    <section id="sec-gastos" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
+          <h2 class="font-black text-royal text-base">💸 Gasto de Caja</h2>
+          <input id="gastoConcepto" type="text" placeholder="Concepto (ej: Hielo, bolsas)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="gastoMoneda" class="border rounded-xl px-3 py-2 text-sm">
+              <option value="COP">Pesos (COP)</option>
+              <option value="USD">Dólares (USD)</option>
+              <option value="VES">Bolívares (VES)</option>
+            </select>
+            <input id="gastoMonto" type="number" placeholder="Monto" class="border rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <button onclick="registrarGasto()" class="w-full bg-royal text-white font-bold py-2.5 rounded-xl text-sm">Guardar Gasto</button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
+          <h2 class="font-black text-red-600 text-base">🎁 Mermas, Dañados y Regalos</h2>
+          <select id="mermaTipo" class="w-full border rounded-xl px-3 py-2 text-sm">
+            <option value="Obsequio / Regalo">🎁 Obsequio / Regalo</option>
+            <option value="Producto Dañado / Merma">💔 Producto Dañado / Vencido</option>
+            <option value="Consumo Interno">🍻 Consumo Interno / Dueña</option>
           </select>
-          <input id="gastoMonto" type="number" placeholder="Monto" class="border rounded-xl px-3 py-2 text-sm" />
+          <select id="mermaProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="mermaCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
+            <input id="mermaMotivo" type="text" placeholder="Detalle / Motivo" class="border rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <button onclick="registrarMerma()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm">Descontar Inventario</button>
         </div>
-        <button onclick="registrarGasto()" class="w-full bg-royal text-white font-bold py-2.5 rounded-xl text-sm">Guardar Gasto</button>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
+          <h2 class="font-black text-brandOrange text-base">↩️ Devolución de Cliente</h2>
+          <select id="devProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="devCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
+            <input id="devMotivo" type="text" placeholder="Motivo" class="border rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <button onclick="registrarDevolucion()" class="w-full bg-brandOrange text-white font-bold py-2.5 rounded-xl text-sm">Reintegrar Stock</button>
+        </div>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
-        <h2 class="font-black text-red-600 text-base">🎁 Mermas, Dañados y Regalos</h2>
-        <select id="mermaTipo" class="w-full border rounded-xl px-3 py-2 text-sm">
-          <option value="Obsequio / Regalo">🎁 Obsequio / Regalo</option>
-          <option value="Producto Dañado / Merma">💔 Producto Dañado / Vencido</option>
-          <option value="Consumo Interno">🍻 Consumo Interno / Dueña</option>
-        </select>
-        <select id="mermaProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="mermaCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
-          <input id="mermaMotivo" type="text" placeholder="Detalle / Motivo" class="border rounded-xl px-3 py-2 text-sm" />
+      <!-- HISTORIAL DE GASTOS, MERMAS Y DEVOLUCIONES -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <h3 class="font-black text-royal text-base">📋 Historial Registrado</h3>
+          <div class="flex gap-1.5">
+            <button onclick="renderHistorialSalidas('mermas')" id="btnHistMermas" class="bg-red-600 text-white px-3 py-1 rounded-lg text-xs font-bold">Mermas</button>
+            <button onclick="renderHistorialSalidas('devoluciones')" id="btnHistDev" class="bg-slate-100 text-slate-700 px-3 py-1 rounded-lg text-xs font-bold">Devoluciones</button>
+            <button onclick="renderHistorialSalidas('gastos')" id="btnHistGastos" class="bg-slate-100 text-slate-700 px-3 py-1 rounded-lg text-xs font-bold">Gastos</button>
+          </div>
         </div>
-        <button onclick="registrarMerma()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm">Descontar Inventario</button>
-      </div>
-
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3 h-fit">
-        <h2 class="font-black text-brandOrange text-base">↩️ Devolución de Cliente</h2>
-        <select id="devProducto" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="devCantidad" type="number" value="1" min="1" placeholder="Cantidad" class="border rounded-xl px-3 py-2 text-sm" />
-          <input id="devMotivo" type="text" placeholder="Motivo" class="border rounded-xl px-3 py-2 text-sm" />
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead id="theadSalidas" class="bg-slate-100 text-slate-700"></thead>
+            <tbody id="tbodySalidas" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
-        <button onclick="registrarDevolucion()" class="w-full bg-brandOrange text-white font-bold py-2.5 rounded-xl text-sm">Reintegrar Stock</button>
       </div>
     </section>
 
@@ -571,6 +591,7 @@
   };
 
   let facturaDevolucionActual = null;
+  let tabHistorialSalidas = 'mermas';
 
   function arreglarUrlImagen(url) {
     if (!url) return '';
@@ -745,6 +766,7 @@
     document.getElementById(`sec-${tab}`).classList.remove('hidden');
     document.getElementById(`tab-${tab}`).className = 'nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold';
     if (tab === 'facturas') renderHistorialFacturas();
+    if (tab === 'gastos') renderHistorialSalidas();
     if (tab === 'cierre') calcularResumenCierre();
     if (tab === 'ganancias') calcularGanancias('diario');
   }
@@ -758,6 +780,7 @@
     renderCarrito();
     renderTablaInventario();
     renderSelectoresSalidas();
+    renderHistorialSalidas();
     renderUsuarios();
     renderHistorialFacturas();
     calcularResumenCierre();
@@ -1293,6 +1316,59 @@
     document.getElementById('mermaProducto').innerHTML = opts;
   }
 
+  function renderHistorialSalidas(tipo = tabHistorialSalidas) {
+    tabHistorialSalidas = tipo;
+    const btns = {
+      mermas: ['btnHistMermas', 'bg-red-600 text-white'],
+      devoluciones: ['btnHistDev', 'bg-brandOrange text-white'],
+      gastos: ['btnHistGastos', 'bg-royal text-white']
+    };
+    Object.entries(btns).forEach(([k, [id, activeCls]]) => {
+      const el = document.getElementById(id);
+      if (el) el.className = `px-3 py-1 rounded-lg text-xs font-bold ${k === tipo ? activeCls : 'bg-slate-100 text-slate-700'}`;
+    });
+
+    const thead = document.getElementById('theadSalidas');
+    const tbody = document.getElementById('tbodySalidas');
+    if (!thead || !tbody) return;
+
+    if (tipo === 'mermas') {
+      thead.innerHTML = '<tr><th class="p-2.5">Fecha</th><th class="p-2.5">Tipo</th><th class="p-2.5">Producto</th><th class="p-2.5">Cant.</th><th class="p-2.5">Costo COP</th><th class="p-2.5">Motivo</th></tr>';
+      const lista = [...state.mermas].reverse();
+      tbody.innerHTML = lista.length ? lista.map(m => `
+        <tr>
+          <td class="p-2.5">${String(m.Fecha || '').slice(0,10)}</td>
+          <td class="p-2.5 font-bold text-red-600">${m.Tipo_Salida || '-'}</td>
+          <td class="p-2.5">${m.Producto || '-'}</td>
+          <td class="p-2.5 font-bold">${m.Cantidad || 0}</td>
+          <td class="p-2.5">$${Number(m.Costo_Total_COP || 0).toLocaleString()}</td>
+          <td class="p-2.5 text-slate-500">${m.Motivo || '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay mermas registradas</td></tr>';
+    } else if (tipo === 'devoluciones') {
+      thead.innerHTML = '<tr><th class="p-2.5">Fecha</th><th class="p-2.5">Producto</th><th class="p-2.5">Cant.</th><th class="p-2.5">Monto COP</th><th class="p-2.5">Motivo</th></tr>';
+      const lista = [...state.devoluciones].reverse();
+      tbody.innerHTML = lista.length ? lista.map(d => `
+        <tr>
+          <td class="p-2.5">${String(d.Fecha || '').slice(0,10)}</td>
+          <td class="p-2.5 font-bold">${d.Producto || '-'}</td>
+          <td class="p-2.5 font-bold">${d.Cantidad || 0}</td>
+          <td class="p-2.5 font-bold text-brandOrange">$${Number(d.Monto_COP || 0).toLocaleString()}</td>
+          <td class="p-2.5 text-slate-500">${d.Motivo || '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">No hay devoluciones registradas</td></tr>';
+    } else {
+      thead.innerHTML = '<tr><th class="p-2.5">Fecha</th><th class="p-2.5">Concepto</th><th class="p-2.5">Monto Original</th><th class="p-2.5">Total COP</th><th class="p-2.5">Usuario</th></tr>';
+      const lista = [...state.gastos].reverse();
+      tbody.innerHTML = lista.length ? lista.map(g => `
+        <tr>
+          <td class="p-2.5">${String(g.Fecha || '').slice(0,10)}</td>
+          <td class="p-2.5 font-bold">${g.Concepto || '-'}</td>
+          <td class="p-2.5">${g.Monto_Original || 0} ${g.Moneda_Original || 'COP'}</td>
+          <td class="p-2.5 font-bold text-royal">$${Number(g.Monto_COP || 0).toLocaleString()}</td>
+          <td class="p-2.5 text-slate-500">${g.Usuario || '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">No hay gastos registrados</td></tr>';
+    }
+  }
+
   async function registrarGasto() {
     const concepto = document.getElementById('gastoConcepto').value.trim();
     const moneda = document.getElementById('gastoMoneda').value;
@@ -1324,6 +1400,7 @@
       saveLocal();
     }
     calcularResumenCierre();
+    renderHistorialSalidas('gastos');
     alert('Gasto registrado ✔');
   }
 
@@ -1358,6 +1435,7 @@
       saveLocal();
     }
     renderTodo();
+    renderHistorialSalidas('mermas');
     alert(`Salida (${tipo}) descontada del inventario ✔`);
   }
 
@@ -1382,6 +1460,7 @@
     state.devoluciones.push(dev);
     saveLocal();
     renderTodo();
+    renderHistorialSalidas('devoluciones');
     if (navigator.onLine) {
       fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveDevolucion', data: dev }) });
     }
