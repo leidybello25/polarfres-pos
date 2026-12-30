@@ -304,13 +304,17 @@
     <!-- 4. MÓDULO CIERRE DE CAJA -->
     <section id="sec-cierre" class="hidden max-w-xl mx-auto bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
       <h2 class="font-black text-royal text-lg">Cierre de Caja Diario</h2>
-      <div class="grid grid-cols-2 gap-3 text-xs">
+      <div class="grid grid-cols-3 gap-2 text-xs">
         <div class="bg-blue-50 p-3 rounded-xl">
-          <span class="text-slate-500">Ventas Hoy (COP)</span>
+          <span class="text-slate-500">Ventas Netas Hoy</span>
           <p id="cierreVentas" class="text-base font-black text-royal">$0</p>
         </div>
+        <div class="bg-red-50 p-3 rounded-xl">
+          <span class="text-slate-500">Devoluciones Hoy</span>
+          <p id="cierreDevoluciones" class="text-base font-black text-red-600">$0</p>
+        </div>
         <div class="bg-orange-50 p-3 rounded-xl">
-          <span class="text-slate-500">Gastos Hoy (COP)</span>
+          <span class="text-slate-500">Gastos Hoy</span>
           <p id="cierreGastos" class="text-base font-black text-brandOrange">$0</p>
         </div>
       </div>
@@ -339,7 +343,7 @@
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-black text-royal text-lg">Reporte de Ganancias Reales</h2>
-          <p class="text-xs text-slate-500">Ventas menos costo de mercancía, gastos y mermas/regalos</p>
+          <p class="text-xs text-slate-500">Ventas menos costo de mercancía, devoluciones, gastos y mermas/regalos</p>
         </div>
         <div class="flex flex-wrap gap-1.5" id="filtrosGanancias">
           <button onclick="calcularGanancias('diario')" id="fg-diario" class="fg-btn bg-royal text-white px-3 py-1.5 rounded-xl text-xs font-bold">Hoy</button>
@@ -352,7 +356,7 @@
 
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <span class="text-xs text-slate-500">Ventas Brutas</span>
+          <span class="text-xs text-slate-500">Ventas Netas</span>
           <p id="ganVentas" class="text-lg font-black text-royal mt-1">$0</p>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -543,6 +547,7 @@
   let state = {
     inventario: JSON.parse(localStorage.getItem('pf_inv') || '[]'),
     ventas: JSON.parse(localStorage.getItem('pf_ven') || '[]'),
+    devoluciones: JSON.parse(localStorage.getItem('pf_dev') || '[]'),
     gastos: JSON.parse(localStorage.getItem('pf_gas') || '[]'),
     mermas: JSON.parse(localStorage.getItem('pf_mer') || '[]'),
     usuarios: JSON.parse(localStorage.getItem('pf_usu') || '[{"Usuario":"admin","PIN":"1234","Rol":"admin","Nombre":"Dueña Polarfres"}]'),
@@ -603,6 +608,7 @@
   function saveLocal() {
     localStorage.setItem('pf_inv', JSON.stringify(state.inventario));
     localStorage.setItem('pf_ven', JSON.stringify(state.ventas));
+    localStorage.setItem('pf_dev', JSON.stringify(state.devoluciones));
     localStorage.setItem('pf_gas', JSON.stringify(state.gastos));
     localStorage.setItem('pf_mer', JSON.stringify(state.mermas));
     localStorage.setItem('pf_usu', JSON.stringify(state.usuarios));
@@ -665,6 +671,7 @@
       if (data.status === 'ok') {
         state.inventario = data.inventario || [];
         state.ventas = data.ventas || [];
+        state.devoluciones = data.devoluciones || [];
         state.gastos = data.gastos || [];
         state.mermas = data.mermas || [];
         if (data.usuarios && data.usuarios.length) state.usuarios = data.usuarios;
@@ -861,6 +868,7 @@
           Monto_COP: Number(it.Precio_COP || 0) * cantDev,
           Motivo: motivo
         };
+        state.devoluciones.push(dev);
         if (navigator.onLine) {
           fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveDevolucion', data: dev }) }).catch(() => {});
         }
@@ -1344,6 +1352,7 @@
       Monto_COP: Number(prod.Precio_COP) * cant,
       Motivo: motivo
     };
+    state.devoluciones.push(dev);
     saveLocal();
     renderTodo();
     if (navigator.onLine) {
@@ -1354,24 +1363,35 @@
 
   function calcularResumenCierre() {
     const hoy = new Date().toISOString().split('T')[0];
-    const vHoy = state.ventas
+    const dHoy = state.devoluciones
+      .filter(d => String(d.Fecha).startsWith(hoy))
+      .reduce((s, d) => s + Number(d.Monto_COP || 0), 0);
+    const vBrutas = state.ventas
       .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta')
-      .reduce((s, v) => s + Number(v.Total_COP), 0);
+      .reduce((s, v) => s + Number(v.Total_COP || 0), 0);
+    const vHoy = Math.max(0, vBrutas - dHoy);
     const gHoy = state.gastos
       .filter(g => String(g.Fecha).startsWith(hoy))
-      .reduce((s, g) => s + Number(g.Monto_COP), 0);
+      .reduce((s, g) => s + Number(g.Monto_COP || 0), 0);
+
     document.getElementById('cierreVentas').textContent = `$${vHoy.toLocaleString()}`;
+    const devEl = document.getElementById('cierreDevoluciones');
+    if (devEl) devEl.textContent = `$${dHoy.toLocaleString()}`;
     document.getElementById('cierreGastos').textContent = `$${gHoy.toLocaleString()}`;
   }
 
   async function guardarCierreCaja() {
     const hoy = new Date().toISOString().split('T')[0];
-    const vHoy = state.ventas
+    const dHoy = state.devoluciones
+      .filter(d => String(d.Fecha).startsWith(hoy))
+      .reduce((s, d) => s + Number(d.Monto_COP || 0), 0);
+    const vBrutas = state.ventas
       .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta')
-      .reduce((s, v) => s + Number(v.Total_COP), 0);
+      .reduce((s, v) => s + Number(v.Total_COP || 0), 0);
+    const vHoy = Math.max(0, vBrutas - dHoy);
     const gHoy = state.gastos
       .filter(g => String(g.Fecha).startsWith(hoy))
-      .reduce((s, g) => s + Number(g.Monto_COP), 0);
+      .reduce((s, g) => s + Number(g.Monto_COP || 0), 0);
 
     const nequi = Number(document.getElementById('inpCierreNequi').value) || 0;
     const cop = Number(document.getElementById('inpCierreCOP').value) || 0;
@@ -1412,7 +1432,8 @@
     box.classList.remove('hidden');
     box.innerHTML = `
       <p class="font-black text-royal text-sm mb-1">📋 Resumen de Cierre (${hoy})</p>
-      <p>• Ventas del día: <strong>$${vHoy.toLocaleString()} COP</strong></p>
+      <p>• Devoluciones del día: <strong>$${dHoy.toLocaleString()} COP</strong></p>
+      <p>• Ventas netas del día: <strong>$${vHoy.toLocaleString()} COP</strong></p>
       <p>• Gastos del día: <strong>$${gHoy.toLocaleString()} COP</strong></p>
       <p>• Esperado en caja: <strong>$${esperadoCOP.toLocaleString()} COP</strong></p>
       <p>• Total contado (Nequi + COP + USD + VES): <strong>$${totalContadoCOP.toLocaleString()} COP</strong></p>
@@ -1440,6 +1461,10 @@
       const f = String(v.Fecha).slice(0,10);
       return f >= ini && f <= fin && v.Estado !== 'Devuelta';
     });
+    const devRango = state.devoluciones.filter(d => {
+      const f = String(d.Fecha).slice(0,10);
+      return f >= ini && f <= fin;
+    });
     const gastosRango = state.gastos.filter(g => {
       const f = String(g.Fecha).slice(0,10);
       return f >= ini && f <= fin;
@@ -1449,7 +1474,8 @@
       return f >= ini && f <= fin;
     });
 
-    const totalVentas = ventasRango.reduce((s, v) => s + Number(v.Total_COP || 0), 0);
+    const totalDev = devRango.reduce((s, d) => s + Number(d.Monto_COP || 0), 0);
+    const totalVentas = Math.max(0, ventasRango.reduce((s, v) => s + Number(v.Total_COP || 0), 0) - totalDev);
     const totalCostos = ventasRango.reduce((s, v) => s + obtenerCostoVenta(v), 0);
     const totalGastos = gastosRango.reduce((s, g) => s + Number(g.Monto_COP || 0), 0);
     const totalMermas = mermasRango.reduce((s, m) => s + Number(m.Costo_Total_COP || 0), 0);
