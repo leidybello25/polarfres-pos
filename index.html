@@ -27,6 +27,21 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    @media print {
+      body * { visibility: hidden; }
+      #areaImpresionTicket, #areaImpresionTicket * { visibility: visible; }
+      #areaImpresionTicket {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        padding: 4mm;
+        background: white;
+        color: black;
+        font-family: monospace;
+      }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body class="text-slate-800 select-none">
@@ -89,6 +104,7 @@
   <nav class="bg-white border-b border-slate-200 px-2 py-2 sticky top-[88px] z-20 overflow-x-auto no-scrollbar">
     <div class="max-w-7xl mx-auto flex gap-1.5 min-w-max">
       <button onclick="cambiarTab('pos')" id="tab-pos" class="nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold">🛒 Facturar (POS)</button>
+      <button onclick="cambiarTab('facturas')" id="tab-facturas" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">📋 Facturas</button>
       <button onclick="cambiarTab('inventario')" id="tab-inventario" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">📦 Inventario</button>
       <button onclick="cambiarTab('gastos')" id="tab-gastos" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">💸 Gastos / Mermas</button>
       <button onclick="cambiarTab('cierre')" id="tab-cierre" class="nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">🧾 Cierre de Caja</button>
@@ -152,6 +168,41 @@
           <button onclick="cobrarRapido('Nequi')" class="bg-[#200020] hover:opacity-90 text-white font-bold py-2.5 rounded-xl text-xs">📱 Nequi</button>
           <button onclick="abrirModalPagoDividido()" class="col-span-2 bg-brandOrange hover:bg-brandOrangeHover text-white font-black py-3 rounded-xl text-sm shadow">➗ Cuenta Dividida / Multimoneda</button>
         </div>
+      </div>
+    </section>
+
+    <!-- 1B. MÓDULO HISTORIAL DE FACTURAS -->
+    <section id="sec-facturas" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-black text-royal text-lg">Historial de Facturas</h2>
+          <p class="text-xs text-slate-500">Consulta, valida o reimprime cualquier recibo registrado</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="filtroFacturaFecha" type="date" onchange="renderHistorialFacturas()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          <input id="buscarFactura" oninput="renderHistorialFacturas()" type="text" placeholder="🔍 ID, usuario, método o producto..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-56" />
+          <button onclick="document.getElementById('filtroFacturaFecha').value='';document.getElementById('buscarFactura').value='';renderHistorialFacturas();" class="bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold">Ver Todas</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-royal text-white">
+            <tr>
+              <th class="p-3">ID Factura</th>
+              <th class="p-3">Fecha / Hora</th>
+              <th class="p-3">Cajero</th>
+              <th class="p-3">Tipo</th>
+              <th class="p-3">Método Pago</th>
+              <th class="p-3">Total COP</th>
+              <th class="p-3">Total USD</th>
+              <th class="p-3">Total VES</th>
+              <th class="p-3">Estado</th>
+              <th class="p-3 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tablaFacturas" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
 
@@ -356,7 +407,27 @@
   </main>
 </div>
 
-<!-- MODAL PRODUCTO (CREAR / EDITAR CON CATEGORÍA LIBRE Y % COSTO) -->
+<!-- MODAL RECIBO / REIMPRESIÓN DE FACTURA -->
+<div id="modalRecibo" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+    <div id="areaImpresionTicket" class="text-xs font-mono text-slate-900 space-y-2">
+      <div class="text-center border-b border-dashed border-slate-400 pb-2">
+        <p class="font-black text-base tracking-wide">POLARFRES</p>
+        <p class="text-[10px]">Comprobante de Venta</p>
+      </div>
+      <div id="reciboMeta" class="space-y-0.5 text-[11px] border-b border-dashed border-slate-400 pb-2"></div>
+      <div id="reciboItems" class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-2"></div>
+      <div id="reciboTotales" class="space-y-0.5 text-[11px] font-bold"></div>
+      <p class="text-center text-[10px] pt-2 border-t border-dashed border-slate-400">¡Gracias por su compra!</p>
+    </div>
+    <div class="flex gap-2 pt-2 no-print">
+      <button onclick="cerrarModal('modalRecibo')" class="flex-1 bg-slate-200 py-2.5 rounded-xl text-xs font-bold">Cerrar</button>
+      <button onclick="window.print()" class="flex-1 bg-royal text-white py-2.5 rounded-xl text-xs font-bold">🖨️ Imprimir / Reimprimir</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUCTO -->
 <div id="modalProducto" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
     <h3 id="modalProdTitle" class="font-black text-royal text-lg">Producto</h3>
@@ -616,13 +687,14 @@
   }
 
   function cambiarTab(tab) {
-    ['pos','inventario','gastos','cierre','ganancias','usuarios'].forEach(t => {
+    ['pos','facturas','inventario','gastos','cierre','ganancias','usuarios'].forEach(t => {
       document.getElementById(`sec-${t}`).classList.add('hidden');
       const btn = document.getElementById(`tab-${t}`);
       if (btn) btn.className = 'nav-btn bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold';
     });
     document.getElementById(`sec-${tab}`).classList.remove('hidden');
     document.getElementById(`tab-${tab}`).className = 'nav-btn bg-royal text-white px-4 py-2 rounded-xl text-xs font-bold';
+    if (tab === 'facturas') renderHistorialFacturas();
     if (tab === 'cierre') calcularResumenCierre();
     if (tab === 'ganancias') calcularGanancias('diario');
   }
@@ -637,6 +709,83 @@
     renderTablaInventario();
     renderSelectoresSalidas();
     renderUsuarios();
+    renderHistorialFacturas();
+  }
+
+  function renderHistorialFacturas() {
+    const fechaFiltro = document.getElementById('filtroFacturaFecha') ? document.getElementById('filtroFacturaFecha').value : '';
+    const texto = document.getElementById('buscarFactura') ? document.getElementById('buscarFactura').value.trim().toLowerCase() : '';
+    const tbody = document.getElementById('tablaFacturas');
+    if (!tbody) return;
+
+    const lista = [...state.ventas].reverse().filter(v => {
+      const f = String(v.Fecha || '').slice(0, 10);
+      if (fechaFiltro && f !== fechaFiltro) return false;
+      if (!texto) return true;
+      const itemsStr = typeof v.Items === 'string' ? v.Items : JSON.stringify(v.Items || []);
+      return String(v.ID_Venta || '').toLowerCase().includes(texto)
+        || String(v.Usuario || '').toLowerCase().includes(texto)
+        || String(v.Metodo_Pago || '').toLowerCase().includes(texto)
+        || itemsStr.toLowerCase().includes(texto);
+    });
+
+    if (lista.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-slate-400">No hay facturas registradas para este filtro</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista.map(v => {
+      const id = String(v.ID_Venta || '');
+      return `
+      <tr class="hover:bg-slate-50">
+        <td class="p-3 font-mono font-bold text-royal">${id}</td>
+        <td class="p-3">${String(v.Fecha || '').slice(0,10)} <span class="text-slate-400">${v.Hora || ''}</span></td>
+        <td class="p-3">${v.Usuario || '-'}</td>
+        <td class="p-3">${v.Tipo_Venta || 'Detal'}</td>
+        <td class="p-3">${v.Metodo_Pago || '-'}</td>
+        <td class="p-3 font-bold text-royal">$${Number(v.Total_COP || 0).toLocaleString()}</td>
+        <td class="p-3">$${Number(v.Total_USD || 0).toFixed(2)}</td>
+        <td class="p-3">${Number(v.Total_VES || 0).toFixed(2)}</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.Estado === 'Offline' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${v.Estado || 'Completada'}</span></td>
+        <td class="p-3 text-center">
+          <button onclick="verRecibo('${id.replace(/'/g, "\\'")}')" class="bg-blue-100 hover:bg-blue-200 text-royal px-2.5 py-1 rounded-lg font-bold">🧾 Ver / Imprimir</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function verRecibo(idVenta) {
+    const v = state.ventas.find(x => String(x.ID_Venta) === String(idVenta));
+    if (!v) return alert('Factura no encontrada');
+    let items = [];
+    try {
+      items = typeof v.Items === 'string' ? JSON.parse(v.Items) : (v.Items || []);
+    } catch { items = []; }
+
+    document.getElementById('reciboMeta').innerHTML = `
+      <p><strong>Factura:</strong> ${v.ID_Venta}</p>
+      <p><strong>Fecha:</strong> ${String(v.Fecha || '').slice(0,10)} ${v.Hora || ''}</p>
+      <p><strong>Cajero:</strong> ${v.Usuario || '-'}</p>
+      <p><strong>Tipo:</strong> ${v.Tipo_Venta || 'Detal'}</p>
+      <p><strong>Pago:</strong> ${v.Metodo_Pago || '-'}</p>
+      ${v.Detalle_Pago ? `<p><strong>Detalle:</strong> ${v.Detalle_Pago}</p>` : ''}
+    `;
+
+    document.getElementById('reciboItems').innerHTML = items.length
+      ? items.map(it => `
+        <div class="flex justify-between">
+          <span class="truncate pr-2">${it.Cantidad}x ${it.Producto}</span>
+          <span>$${(Number(it.Precio_COP || 0) * Number(it.Cantidad || 1)).toLocaleString()}</span>
+        </div>`).join('')
+      : '<p class="text-slate-400">Sin detalle de productos</p>';
+
+    document.getElementById('reciboTotales').innerHTML = `
+      <div class="flex justify-between text-xs"><span>TOTAL COP:</span><span>$${Number(v.Total_COP || 0).toLocaleString()}</span></div>
+      <div class="flex justify-between"><span>Total USD:</span><span>$${Number(v.Total_USD || 0).toFixed(2)} USD</span></div>
+      <div class="flex justify-between"><span>Total VES:</span><span>${Number(v.Total_VES || 0).toFixed(2)} VES</span></div>
+    `;
+
+    document.getElementById('modalRecibo').classList.replace('hidden', 'flex');
   }
 
   function cambiarVistaPOS(vista) {
@@ -830,6 +979,7 @@
     vaciarCarrito();
     renderProductosPOS();
     renderTablaInventario();
+    renderHistorialFacturas();
 
     if (navigator.onLine) {
       saveLocal();
@@ -838,7 +988,7 @@
       state.offlineQueue.push({ type: 'saveVenta', data: venta });
       saveLocal();
     }
-    alert(`Venta (${venta.Tipo_Venta}) registrada ✔`);
+    verRecibo(venta.ID_Venta);
   }
 
   function cobrarRapido(metodo) {
