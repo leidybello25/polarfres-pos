@@ -726,6 +726,7 @@
     renderSelectoresSalidas();
     renderUsuarios();
     renderHistorialFacturas();
+    calcularResumenCierre();
   }
 
   function renderHistorialFacturas() {
@@ -1066,6 +1067,7 @@
     renderProductosPOS();
     renderTablaInventario();
     renderHistorialFacturas();
+    calcularResumenCierre();
 
     if (navigator.onLine) {
       saveLocal();
@@ -1276,6 +1278,7 @@
       state.offlineQueue.push({ type: 'saveGasto', data: gasto });
       saveLocal();
     }
+    calcularResumenCierre();
     alert('Gasto registrado ✔');
   }
 
@@ -1341,16 +1344,24 @@
 
   function calcularResumenCierre() {
     const hoy = new Date().toISOString().split('T')[0];
-    const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
-    const gHoy = state.gastos.filter(g => String(g.Fecha).startsWith(hoy)).reduce((s, g) => s + Number(g.Monto_COP), 0);
+    const vHoy = state.ventas
+      .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta')
+      .reduce((s, v) => s + Number(v.Total_COP), 0);
+    const gHoy = state.gastos
+      .filter(g => String(g.Fecha).startsWith(hoy))
+      .reduce((s, g) => s + Number(g.Monto_COP), 0);
     document.getElementById('cierreVentas').textContent = `$${vHoy.toLocaleString()}`;
     document.getElementById('cierreGastos').textContent = `$${gHoy.toLocaleString()}`;
   }
 
   async function guardarCierreCaja() {
     const hoy = new Date().toISOString().split('T')[0];
-    const vHoy = state.ventas.filter(v => String(v.Fecha).startsWith(hoy)).reduce((s, v) => s + Number(v.Total_COP), 0);
-    const gHoy = state.gastos.filter(g => String(g.Fecha).startsWith(hoy)).reduce((s, g) => s + Number(g.Monto_COP), 0);
+    const vHoy = state.ventas
+      .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta')
+      .reduce((s, v) => s + Number(v.Total_COP), 0);
+    const gHoy = state.gastos
+      .filter(g => String(g.Fecha).startsWith(hoy))
+      .reduce((s, g) => s + Number(g.Monto_COP), 0);
 
     const nequi = Number(document.getElementById('inpCierreNequi').value) || 0;
     const cop = Number(document.getElementById('inpCierreCOP').value) || 0;
@@ -1417,7 +1428,7 @@
 
     const ventasRango = state.ventas.filter(v => {
       const f = String(v.Fecha).slice(0,10);
-      return f >= ini && f <= fin;
+      return f >= ini && f <= fin && v.Estado !== 'Devuelta';
     });
     const gastosRango = state.gastos.filter(g => {
       const f = String(g.Fecha).slice(0,10);
