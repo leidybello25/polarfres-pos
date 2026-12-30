@@ -131,7 +131,7 @@
         <div id="gridProductos" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
       </div>
 
-      <!-- CARRITO / CUENTA ACTUAL (MÁS AMPLIO) -->
+      <!-- CARRITO / CUENTA ACTUAL -->
       <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col h-fit sticky top-36">
         <div class="flex justify-between items-center border-b pb-2 mb-2">
           <h2 class="font-black text-royal text-lg">Cuenta Actual</h2>
@@ -302,40 +302,54 @@
     </section>
 
     <!-- 4. MÓDULO CIERRE DE CAJA -->
-    <section id="sec-cierre" class="hidden max-w-xl mx-auto bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-      <h2 class="font-black text-royal text-lg">Cierre de Caja Diario</h2>
-      <div class="grid grid-cols-3 gap-2 text-xs">
-        <div class="bg-blue-50 p-3 rounded-xl">
-          <span class="text-slate-500">Ventas Netas Hoy</span>
-          <p id="cierreVentas" class="text-base font-black text-royal">$0</p>
-        </div>
-        <div class="bg-red-50 p-3 rounded-xl">
-          <span class="text-slate-500">Devoluciones Hoy</span>
-          <p id="cierreDevoluciones" class="text-base font-black text-red-600">$0</p>
-        </div>
-        <div class="bg-orange-50 p-3 rounded-xl">
-          <span class="text-slate-500">Gastos Hoy</span>
-          <p id="cierreGastos" class="text-base font-black text-brandOrange">$0</p>
-        </div>
-      </div>
-      <div class="space-y-2 text-sm">
-        <label class="block text-xs font-bold">Total Nequi Recibido (COP)</label>
-        <input id="inpCierreNequi" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
-        <label class="block text-xs font-bold">Efectivo en Caja (COP)</label>
-        <input id="inpCierreCOP" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs font-bold">Efectivo USD</label>
-            <input id="inpCierreUSD" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+    <section id="sec-cierre" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- FORMULARIO EN BLANCO PARA NUEVO CIERRE -->
+      <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 h-fit">
+        <h2 class="font-black text-royal text-lg">Cierre de Caja Diario</h2>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-blue-50 p-3 rounded-xl">
+            <span class="text-slate-500">Ventas Netas</span>
+            <p id="cierreVentas" class="text-base font-black text-royal">$0</p>
           </div>
-          <div>
-            <label class="block text-xs font-bold">Efectivo VES</label>
-            <input id="inpCierreVES" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+          <div class="bg-red-50 p-3 rounded-xl">
+            <span class="text-slate-500">Devoluciones</span>
+            <p id="cierreDevoluciones" class="text-base font-black text-red-600">$0</p>
+          </div>
+          <div class="bg-orange-50 p-3 rounded-xl">
+            <span class="text-slate-500">Gastos</span>
+            <p id="cierreGastos" class="text-base font-black text-brandOrange">$0</p>
           </div>
         </div>
+        <div class="space-y-2 text-sm">
+          <label class="block text-xs font-bold">Total Nequi Recibido (COP)</label>
+          <input id="inpCierreNequi" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+          <label class="block text-xs font-bold">Efectivo en Caja (COP)</label>
+          <input id="inpCierreCOP" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold">Efectivo USD</label>
+              <input id="inpCierreUSD" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold">Efectivo VES</label>
+              <input id="inpCierreVES" type="number" class="w-full border rounded-xl px-3 py-2" placeholder="0" />
+            </div>
+          </div>
+        </div>
+        <button onclick="guardarCierreCaja()" class="w-full bg-royal hover:bg-royalDark text-white font-black py-3 rounded-xl">Cerrar Caja y Guardar Registro</button>
       </div>
-      <button onclick="guardarCierreCaja()" class="w-full bg-royal text-white font-black py-3 rounded-xl">Cerrar Caja y Ver Resumen</button>
-      <div id="resultadoCierreBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-1"></div>
+
+      <!-- HISTORIAL DE CIERRES A UN LADO -->
+      <div class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h3 class="font-black text-royal text-base">📋 Registro de Cierres Realizados</h3>
+          <span class="text-[11px] text-slate-400">Últimos turnos</span>
+        </div>
+        <div id="resultadoCierreBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1"></div>
+        <div id="listaCierres" class="space-y-2 max-h-[420px] overflow-y-auto text-xs">
+          <p class="text-slate-400 text-center py-8">Aún no hay cierres registrados</p>
+        </div>
+      </div>
     </section>
 
     <!-- 5. MÓDULO GANANCIAS Y COMPARATIVAS (SOLO ADMIN) -->
@@ -548,6 +562,7 @@
     inventario: JSON.parse(localStorage.getItem('pf_inv') || '[]'),
     ventas: JSON.parse(localStorage.getItem('pf_ven') || '[]'),
     devoluciones: JSON.parse(localStorage.getItem('pf_dev') || '[]'),
+    cierres: JSON.parse(localStorage.getItem('pf_cierres') || '[]'),
     gastos: JSON.parse(localStorage.getItem('pf_gas') || '[]'),
     mermas: JSON.parse(localStorage.getItem('pf_mer') || '[]'),
     usuarios: JSON.parse(localStorage.getItem('pf_usu') || '[{"Usuario":"admin","PIN":"1234","Rol":"admin","Nombre":"Dueña Polarfres"}]'),
@@ -609,6 +624,7 @@
     localStorage.setItem('pf_inv', JSON.stringify(state.inventario));
     localStorage.setItem('pf_ven', JSON.stringify(state.ventas));
     localStorage.setItem('pf_dev', JSON.stringify(state.devoluciones));
+    localStorage.setItem('pf_cierres', JSON.stringify(state.cierres));
     localStorage.setItem('pf_gas', JSON.stringify(state.gastos));
     localStorage.setItem('pf_mer', JSON.stringify(state.mermas));
     localStorage.setItem('pf_usu', JSON.stringify(state.usuarios));
@@ -1361,36 +1377,96 @@
     alert('Devolución aplicada y stock actualizado ✔');
   }
 
+  function obtenerUltimoCierreTS() {
+    return Number(localStorage.getItem('pf_ultimo_cierre') || 0);
+  }
+
   function calcularResumenCierre() {
     const hoy = new Date().toISOString().split('T')[0];
+    const ultimoCierre = obtenerUltimoCierreTS();
+
+    const tsDeRegistro = (id, prefix) => {
+      const m = String(id || '').replace(prefix, '').split('-')[0];
+      const n = Number(m);
+      return (!isNaN(n) && n > 1000000000000) ? n : 0;
+    };
+
     const dHoy = state.devoluciones
-      .filter(d => String(d.Fecha).startsWith(hoy))
+      .filter(d => String(d.Fecha).startsWith(hoy) && tsDeRegistro(d.ID_Dev, 'D-') > ultimoCierre)
       .reduce((s, d) => s + Number(d.Monto_COP || 0), 0);
+
     const vBrutas = state.ventas
-      .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta')
+      .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta' && tsDeRegistro(v.ID_Venta, 'V-') > ultimoCierre)
       .reduce((s, v) => s + Number(v.Total_COP || 0), 0);
+
     const vHoy = Math.max(0, vBrutas - dHoy);
+
     const gHoy = state.gastos
-      .filter(g => String(g.Fecha).startsWith(hoy))
+      .filter(g => String(g.Fecha).startsWith(hoy) && tsDeRegistro(g.ID_Gasto, 'G-') > ultimoCierre)
       .reduce((s, g) => s + Number(g.Monto_COP || 0), 0);
 
     document.getElementById('cierreVentas').textContent = `$${vHoy.toLocaleString()}`;
     const devEl = document.getElementById('cierreDevoluciones');
     if (devEl) devEl.textContent = `$${dHoy.toLocaleString()}`;
     document.getElementById('cierreGastos').textContent = `$${gHoy.toLocaleString()}`;
+    renderHistorialCierres();
+  }
+
+  function renderHistorialCierres() {
+    const box = document.getElementById('listaCierres');
+    if (!box) return;
+    if (!state.cierres.length) {
+      box.innerHTML = '<p class="text-slate-400 text-center py-8">Aún no hay cierres registrados</p>';
+      return;
+    }
+    box.innerHTML = [...state.cierres].reverse().map(c => {
+      const diff = Number(c.Diferencia_COP || 0);
+      const badge = diff === 0
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Cuadrada</span>'
+        : (diff > 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">Sobrante +$${diff.toLocaleString()}</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">Faltante -$${Math.abs(diff).toLocaleString()}</span>`);
+      return `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <div class="flex justify-between items-center">
+            <strong class="text-royal font-mono">${c.ID_Cierre}</strong>
+            ${badge}
+          </div>
+          <p class="text-[11px] text-slate-500">${c.Fecha} ${c.Hora || ''} · Cajero: <strong>${c.Usuario}</strong></p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 pt-1 text-[11px]">
+            <span>Ventas: <strong>$${Number(c.Total_Ventas_COP || 0).toLocaleString()}</strong></span>
+            <span>Gastos: <strong>$${Number(c.Total_Gastos_COP || 0).toLocaleString()}</strong></span>
+            <span>Esperado: <strong>$${Number(c.Esperado_COP || 0).toLocaleString()}</strong></span>
+            <span>Contado: <strong>$${Number(c.Saldo_Final_COP || 0).toLocaleString()}</strong></span>
+          </div>
+        </div>`;
+    }).join('');
   }
 
   async function guardarCierreCaja() {
-    const hoy = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const hoy = now.toISOString().split('T')[0];
+    const hora = now.toTimeString().slice(0, 5);
+    const ultimoCierre = obtenerUltimoCierreTS();
+
+    const tsDeRegistro = (id, prefix) => {
+      const m = String(id || '').replace(prefix, '').split('-')[0];
+      const n = Number(m);
+      return (!isNaN(n) && n > 1000000000000) ? n : 0;
+    };
+
     const dHoy = state.devoluciones
-      .filter(d => String(d.Fecha).startsWith(hoy))
+      .filter(d => String(d.Fecha).startsWith(hoy) && tsDeRegistro(d.ID_Dev, 'D-') > ultimoCierre)
       .reduce((s, d) => s + Number(d.Monto_COP || 0), 0);
+
     const vBrutas = state.ventas
-      .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta')
+      .filter(v => String(v.Fecha).startsWith(hoy) && v.Estado !== 'Devuelta' && tsDeRegistro(v.ID_Venta, 'V-') > ultimoCierre)
       .reduce((s, v) => s + Number(v.Total_COP || 0), 0);
+
     const vHoy = Math.max(0, vBrutas - dHoy);
+
     const gHoy = state.gastos
-      .filter(g => String(g.Fecha).startsWith(hoy))
+      .filter(g => String(g.Fecha).startsWith(hoy) && tsDeRegistro(g.ID_Gasto, 'G-') > ultimoCierre)
       .reduce((s, g) => s + Number(g.Monto_COP || 0), 0);
 
     const nequi = Number(document.getElementById('inpCierreNequi').value) || 0;
@@ -1402,42 +1478,51 @@
     const esperadoCOP = vHoy - gHoy;
     const diferencia = totalContadoCOP - esperadoCOP;
 
+    const cierreTS = Date.now();
+    const cierre = {
+      ID_Cierre: 'C-' + cierreTS,
+      Fecha: hoy,
+      Hora: hora,
+      Usuario: state.user.Usuario,
+      Total_Ventas_COP: vHoy,
+      Total_Devoluciones_COP: dHoy,
+      Total_Nequi_COP: nequi,
+      Efectivo_COP: cop,
+      Efectivo_USD: usd,
+      Efectivo_VES: ves,
+      Total_Gastos_COP: gHoy,
+      Esperado_COP: esperadoCOP,
+      Saldo_Final_COP: totalContadoCOP,
+      Diferencia_COP: diferencia
+    };
+
+    state.cierres.push(cierre);
+    if (navigator.onLine) {
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveCierre', data: cierre }) });
+    } else {
+      state.offlineQueue.push({ type: 'saveCierre', data: cierre });
+    }
+
+    localStorage.setItem('pf_ultimo_cierre', String(cierreTS));
+    saveLocal();
+    ['inpCierreNequi', 'inpCierreCOP', 'inpCierreUSD', 'inpCierreVES'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    calcularResumenCierre();
+
     const estadoCuadre = diferencia === 0
       ? '<span class="text-emerald-700 font-black">✅ CAJA CUADRADA PERFECTA</span>'
       : (diferencia > 0
           ? `<span class="text-amber-600 font-black">⚠️ SOBRANTE: +$${diferencia.toLocaleString()} COP</span>`
           : `<span class="text-red-600 font-black">❌ FALTANTE: -$${Math.abs(diferencia).toLocaleString()} COP</span>`);
 
-    const cierre = {
-      ID_Cierre: 'C-' + Date.now(),
-      Fecha: hoy,
-      Usuario: state.user.Usuario,
-      Total_Ventas_COP: vHoy,
-      Total_Nequi_COP: nequi,
-      Efectivo_COP: cop,
-      Efectivo_USD: usd,
-      Efectivo_VES: ves,
-      Total_Gastos_COP: gHoy,
-      Saldo_Final_COP: totalContadoCOP
-    };
-
-    if (navigator.onLine) {
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveCierre', data: cierre }) });
-    } else {
-      state.offlineQueue.push({ type: 'saveCierre', data: cierre });
-      saveLocal();
-    }
-
     const box = document.getElementById('resultadoCierreBox');
     box.classList.remove('hidden');
     box.innerHTML = `
-      <p class="font-black text-royal text-sm mb-1">📋 Resumen de Cierre (${hoy})</p>
-      <p>• Devoluciones del día: <strong>$${dHoy.toLocaleString()} COP</strong></p>
-      <p>• Ventas netas del día: <strong>$${vHoy.toLocaleString()} COP</strong></p>
-      <p>• Gastos del día: <strong>$${gHoy.toLocaleString()} COP</strong></p>
-      <p>• Esperado en caja: <strong>$${esperadoCOP.toLocaleString()} COP</strong></p>
-      <p>• Total contado (Nequi + COP + USD + VES): <strong>$${totalContadoCOP.toLocaleString()} COP</strong></p>
-      <div class="pt-2 border-t mt-2 text-sm">${estadoCuadre}</div>
+      <p class="font-black text-royal text-sm">✅ Último cierre guardado (${hoy} ${hora})</p>
+      <p>Ventas: <strong>$${vHoy.toLocaleString()}</strong> · Devoluciones: <strong>$${dHoy.toLocaleString()}</strong> · Gastos: <strong>$${gHoy.toLocaleString()}</strong></p>
+      <p>Esperado: <strong>$${esperadoCOP.toLocaleString()}</strong> · Contado: <strong>$${totalContadoCOP.toLocaleString()}</strong></p>
+      <div class="pt-1">${estadoCuadre}</div>
     `;
   }
 
